@@ -421,8 +421,8 @@ consumer builds its images. To derive a `RobotFarmDependencies` group for your p
 `systemDependencies.json`:
 
 1. Expand your requested build list to its transitive closure. Each recipe in
-   [`externalProjects/`](externalProjects) `include()`s the recipes it depends on, so follow
-   those includes; for example, `Eigen3ExternalProject` pulls in `SuiteSparseExternalProject`.
+   [`externalProjects/`](externalProjects) lists the projects it builds on under `DEPENDS`, so
+   follow those; for example, `Eigen3ExternalProject` pulls in `SuiteSparseExternalProject`.
 2. Union the groups named after each project in the closure from robotFarm's own
    [`systemDependencies.json`](systemDependencies.json). A project without a group needs no
    system packages and contributes nothing.

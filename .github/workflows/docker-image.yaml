@@ -100,11 +100,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # build-list overrides ROBOT_FARM_REQUESTED_BUILD_LIST for bases that cannot build
-        # the full default set; empty means the default (everything). The Gazebo (including
-        # the ArduPilot Gazebo plugin), sdformat, and zenoh projects are not buildable on
-        # ubuntu 22.04, and their groups in systemDependencies.json deliberately carry no
-        # ubuntu:22.04 entries.
+        # build-list overrides the default (everything) where it cannot build: ubuntu 22.04
+        # has no Gazebo, sdformat or zenoh.
         os_base:
           - name: ubuntu:22.04
             slug: ubuntu-22-04
@@ -191,10 +188,8 @@ jobs:
                     --preset ${{ matrix.preset }}                                                \
                     ${BUILD_LIST:+-DROBOT_FARM_REQUESTED_BUILD_LIST="${BUILD_LIST}"}
 
-              # The external projects build serially, each capped at 4 compile jobs by the
-              # CMAKE_BUILD_PARALLEL_LEVEL (and CARGO_BUILD_JOBS, and JOBS for waf) environment
-              # above, so the build never exceeds 4 cores and stays within memory. NOTE: this
-              # script runs inside single quotes, so it must never contain an apostrophe.
+              # Projects build serially, each capped at 4 jobs by the environment above.
+              # This script is single-quoted: never use an apostrophe in it.
               cmake --build   /tmp/robotFarm-build --parallel 1
               cmake --install /tmp/robotFarm-build
 
