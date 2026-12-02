@@ -18,12 +18,12 @@ else()
       Ceres resolve it through CMAKE_PREFIX_PATH. The published sha256 guards the binary
       artifact. ]]
   set(ROBOT_FARM_CUDSS_URL
-    "https://developer.download.nvidia.com/compute/cudss/redist/libcudss/linux-x86_64/libcudss-linux-x86_64-0.8.0.10_cuda13-archive.tar.xz"
+    "https://developer.download.nvidia.com/compute/cudss/redist/libcudss/linux-x86_64/libcudss-linux-x86_64-1.0.0.35_cuda13-archive.tar.xz"
     CACHE STRING
     "URL of the cuDSS prebuilt binary archive")
 
   set(ROBOT_FARM_CUDSS_URL_HASH
-    "SHA256=ba18f5fd80dcbbe905d158caac5b3061d848442bb5abd477b5f296b4257a4937"
+    "SHA256=0a155540d7b90d42105d38886fa630f1ec91d7b05580a28bd1fa04fa16e19ffe"
     CACHE STRING
     "Hash of the cuDSS prebuilt binary archive")
 

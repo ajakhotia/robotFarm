@@ -65,6 +65,7 @@ else()
         CXX=${CMAKE_CXX_COMPILER}
         SOAPCPP2=${CMAKE_INSTALL_PREFIX}/bin/soapcpp2
         "CPPFLAGS=-isystem ${CMAKE_INSTALL_PREFIX}/include"
+        CXXFLAGS=-Wno-error=cast-align
         "LDFLAGS=-L${CMAKE_INSTALL_PREFIX}/lib -Wl,-rpath,$ORIGIN/../lib"
       ./waf configure
       --board sitl

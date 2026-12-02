@@ -57,7 +57,7 @@ else()
   externalproject_add(CeresSolverExternalProject
     PREFIX ${CMAKE_CURRENT_BINARY_DIR}/ceressolver
     GIT_REPOSITORY ${ROBOT_FARM_CERES_SOLVER_URL}
-    GIT_SHALLOW TRUE
+    GIT_TAG 5858496d4c74c11df354736fc9493f6fe007f276
     GIT_SUBMODULES ""
     PATCH_COMMAND patch -p1 -i ${CMAKE_SOURCE_DIR}/patches/ceresSolver.patch
     DOWNLOAD_NO_PROGRESS ON
