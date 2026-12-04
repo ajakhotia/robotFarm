@@ -229,12 +229,12 @@ list(APPEND OPENCV_CMAKE_ARGS
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
-  URL "https://github.com/opencv/opencv/archive/refs/tags/5.0.0.tar.gz"
+  URL "https://github.com/opencv/opencv/archive/refs/tags/5.1.0.tar.gz"
   PATCH opencv.patch
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
     COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack
       --name opencv-python
-      --version 5.0.0+${ROBOT_FARM_WHEEL_LABEL}
+      --version 5.1.0+${ROBOT_FARM_WHEEL_LABEL}
       --requires numpy>=2
       --prefix ${CMAKE_INSTALL_PREFIX}
       --outdir <BINARY_DIR>/dist
