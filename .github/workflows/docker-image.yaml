@@ -17,12 +17,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# CI builds one flavour, gnu-shared, for the most common consumer and data-center GPUs: Turing,
-# Ada, and Hopper with its PTX so newer GPUs compile it on first load. Local builds keep all.
-env:
-  PRESET: gnu-shared
-  CUDA_ARCHITECTURES: 75-real;89-real;90
-
 jobs:
   base-stage:
     runs-on: ubuntu-latest
@@ -142,7 +136,7 @@ jobs:
         id: archive-name
         shell: bash
         run: |
-          stem="robotFarm-${{ matrix.os_base.slug }}-${{ env.PRESET }}"
+          stem="robotFarm-${{ matrix.os_base.slug }}-gnu-shared"
           echo "stem=${stem}"                                                          >> "${GITHUB_OUTPUT}"
           echo "file=${stem}-${{ steps.docker-metadata.outputs.version }}.tar.zst"     >> "${GITHUB_OUTPUT}"
 
@@ -169,18 +163,18 @@ jobs:
             --env CARGO_BUILD_JOBS=4                                                                      \
             --env JOBS=4                                                                                  \
             --env MAX_JOBS=4                                                                              \
-            --env PRESET                                                                                  \
-            --env CUDA_ARCHITECTURES                                                                      \
             "${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}"      \
             bash -c '
               set -euo pipefail
 
               ccache --zero-stats
 
+              # Turing, Ada, and Hopper with its PTX, which newer GPUs compile on first load.
+              # Local builds keep the toolchain default of all.
               cmake -S /tmp/robotFarm-src                                                        \
                     -B /tmp/robotFarm-build                                                      \
-                    --preset "${PRESET}"                                                         \
-                    -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}"
+                    --preset gnu-shared                                                          \
+                    -DCMAKE_CUDA_ARCHITECTURES="75-real;89-real;90"
 
               # Projects build serially, each capped at 4 jobs by the environment above.
               # This script is single-quoted: never use an apostrophe in it.
@@ -281,7 +275,7 @@ jobs:
         id: archive-name
         shell: bash
         run: |
-          echo "stem=robotFarm-${{ matrix.os_base.slug }}-${{ env.PRESET }}" >> "${GITHUB_OUTPUT}"
+          echo "stem=robotFarm-${{ matrix.os_base.slug }}-gnu-shared" >> "${GITHUB_OUTPUT}"
 
       - name: download-artifact
         id: download-artifact
