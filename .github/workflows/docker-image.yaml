@@ -95,6 +95,8 @@ jobs:
   build-package:
     needs: base-stage
     runs-on: self-hosted
+    # A cold build, PyTorch included, outlasts the default six hours.
+    timeout-minutes: 1440
     strategy:
       fail-fast: false
       matrix:
