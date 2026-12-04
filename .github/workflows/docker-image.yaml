@@ -24,8 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         os_base:
-          - name: ubuntu:22.04
-            image: ghcr.io/ajakhotia/infracommons/weekly-base/ubuntu-22-04:latest
           - name: ubuntu:24.04
             image: ghcr.io/ajakhotia/infracommons/weekly-base/ubuntu-24-04:latest
           - name: ubuntu:26.04
@@ -97,26 +95,16 @@ jobs:
   build-package:
     needs: base-stage
     runs-on: self-hosted
+    # A cold build, PyTorch included, outlasts the default six hours.
+    timeout-minutes: 1440
     strategy:
       fail-fast: false
       matrix:
-        # build-list overrides the default (everything) where it cannot build: ubuntu 22.04
-        # has no Gazebo, sdformat or zenoh.
         os_base:
-          - name: ubuntu:22.04
-            slug: ubuntu-22-04
-            build-list: "AbseilExternalProject;ArduPilotExternalProject;BoostExternalProject;CapnprotoExternalProject;CeresSolverExternalProject;Eigen3ExternalProject;FlatBuffersExternalProject;GFlagsExternalProject;GlogExternalProject;GoogleTestExternalProject;GsoapExternalProject;NlohmannJsonExternalProject;OatppExternalProject;OatppWebSocketExternalProject;OgreExternalProject;OpenCVExternalProject;ProtobufExternalProject;Python3ExternalProject;SfmlExternalProject;SpdLogExternalProject;SuiteSparseExternalProject;VTKExternalProject"
           - name: ubuntu:24.04
             slug: ubuntu-24-04
-            build-list: ""
           - name: ubuntu:26.04
             slug: ubuntu-26-04
-            build-list: ""
-        preset:
-          - clang-shared
-          - clang-static
-          - gnu-shared
-          - gnu-static
 
     steps:
       - name: self-checkout
@@ -150,7 +138,7 @@ jobs:
         id: archive-name
         shell: bash
         run: |
-          stem="robotFarm-${{ matrix.os_base.slug }}-${{ matrix.preset }}"
+          stem="robotFarm-${{ matrix.os_base.slug }}-gnu-shared"
           echo "stem=${stem}"                                                          >> "${GITHUB_OUTPUT}"
           echo "file=${stem}-${{ steps.docker-metadata.outputs.version }}.tar.zst"     >> "${GITHUB_OUTPUT}"
 
@@ -176,17 +164,19 @@ jobs:
             --env CMAKE_BUILD_PARALLEL_LEVEL=4                                                            \
             --env CARGO_BUILD_JOBS=4                                                                      \
             --env JOBS=4                                                                                  \
-            --env BUILD_LIST="${{ matrix.os_base.build-list }}"                                           \
+            --env MAX_JOBS=4                                                                              \
             "${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}"      \
             bash -c '
               set -euo pipefail
 
               ccache --zero-stats
 
+              # Turing, Ada, and Hopper with its PTX, which newer GPUs compile on first load.
+              # Local builds keep the toolchain default of all.
               cmake -S /tmp/robotFarm-src                                                        \
                     -B /tmp/robotFarm-build                                                      \
-                    --preset ${{ matrix.preset }}                                                \
-                    ${BUILD_LIST:+-DROBOT_FARM_REQUESTED_BUILD_LIST="${BUILD_LIST}"}
+                    --preset gnu-shared                                                          \
+                    -DCMAKE_CUDA_ARCHITECTURES="75-real;89-real;90"
 
               # Projects build serially, each capped at 4 jobs by the environment above.
               # This script is single-quoted: never use an apostrophe in it.
@@ -236,23 +226,24 @@ jobs:
 
 
   find-package:
+    name: find-package (${{ matrix.os_base.slug }}, ${{ matrix.libraries.set }})
     needs: build-package
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         os_base:
-          - name: ubuntu:22.04
-            slug: ubuntu-22-04
           - name: ubuntu:24.04
             slug: ubuntu-24-04
           - name: ubuntu:26.04
             slug: ubuntu-26-04
-        preset:
-          - clang-shared
-          - clang-static
-          - gnu-shared
-          - gnu-static
+        # Ceres configures alone: its bundled FindSuiteSparse.cmake clashes with SuiteSparse's
+        # per-component config files in one configure (ceres-solver/ceres-solver#1116).
+        libraries:
+          - set: all
+            names: absl;AMD;Boost;CAMD;CapnProto;CCOLAMD;CHOLMOD;COLAMD;Eigen3;flatbuffers;Gflags;Glog;GTest;nlohmann_json;oatpp;oatpp-websocket;OGRE;OpenCV;protobuf;Python3;spdlog;SPQR;SuiteSparse_config;TensorRT-Enterprise;VTK
+          - set: ceres
+            names: Ceres
 
     steps:
       - name: self-checkout
@@ -286,7 +277,7 @@ jobs:
         id: archive-name
         shell: bash
         run: |
-          echo "stem=robotFarm-${{ matrix.os_base.slug }}-${{ matrix.preset }}" >> "${GITHUB_OUTPUT}"
+          echo "stem=robotFarm-${{ matrix.os_base.slug }}-gnu-shared" >> "${GITHUB_OUTPUT}"
 
       - name: download-artifact
         id: download-artifact
@@ -300,86 +291,7 @@ jobs:
         uses: ./external/infraCommons/.github/actions/cmake-find-package
         with:
           image-name: ${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}
-          library-names: >-
-            absl;AMD;Boost;CAMD;CapnProto;CCOLAMD;CHOLMOD;COLAMD;Eigen3;flatbuffers;Gflags;Glog;GTest;nlohmann_json;oatpp;oatpp-websocket;OGRE;OpenCV;protobuf;Python3;spdlog;SPQR;SuiteSparse_config;VTK
-          prefix-path: /opt/robotFarm
-          volumes: |
-            ${{ runner.temp }}/artifact:/tmp/artifact:ro
-          pre-check: |
-            set -euo pipefail
-            tar --zstd -C /opt -xf /tmp/artifact/robotFarm-*.tar.zst
-
-
-  # Ceres is split out of find-package because its bundled FindSuiteSparse.cmake
-  # clashes with SuiteSparse's per-component Config files when both appear in the
-  # same configure — see ceres-solver/ceres-solver#1116. Isolating Ceres sidesteps
-  # the interaction.
-  find-package-ceres:
-    needs: build-package
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        os_base:
-          - name: ubuntu:22.04
-            slug: ubuntu-22-04
-          - name: ubuntu:24.04
-            slug: ubuntu-24-04
-          - name: ubuntu:26.04
-            slug: ubuntu-26-04
-        preset:
-          - clang-shared
-          - clang-static
-          - gnu-shared
-          - gnu-static
-
-    steps:
-      - name: self-checkout
-        id: self-checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      - name: setup-login
-        id: setup-login
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: image-name-base
-        id: image-name-base
-        uses: ./external/infraCommons/.github/actions/oci-compliant-image-name
-        with:
-          build-name: ${{ matrix.os_base.name }}/base
-
-      - name: docker-metadata
-        id: docker-metadata
-        uses: docker/metadata-action@v6
-        with:
-          tags: |
-            type=sha,format=long
-
-      - name: archive-name
-        id: archive-name
-        shell: bash
-        run: |
-          echo "stem=robotFarm-${{ matrix.os_base.slug }}-${{ matrix.preset }}" >> "${GITHUB_OUTPUT}"
-
-      - name: download-artifact
-        id: download-artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ steps.archive-name.outputs.stem }}
-          path: ${{ runner.temp }}/artifact
-
-      - name: find-library
-        id: find-library
-        uses: ./external/infraCommons/.github/actions/cmake-find-package
-        with:
-          image-name: ${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}
-          library-names: Ceres
+          library-names: ${{ matrix.libraries.names }}
           prefix-path: /opt/robotFarm
           volumes: |
             ${{ runner.temp }}/artifact:/tmp/artifact:ro

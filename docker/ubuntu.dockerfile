@@ -25,6 +25,13 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=lock
     apt-get install -y --no-install-recommends                                                      \
       gettext-base jq
 
+# Python bindings and wheels build for Python 3.14, which ubuntu 24.04 takes from the deadsnakes
+# PPA.
+RUN --mount=type=bind,src=external/infraCommons/tools/apt/addAptSources.sh,dst=/tmp/tools/addAptSources.sh,ro           \
+    if [[ "${OS_BASE}" == *ubuntu-24-04* ]]; then                                                                       \
+      bash /tmp/tools/addAptSources.sh -y deadsnakes;                                                                   \
+    fi
+
 RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=locked                                      \
     --mount=type=cache,target=/var/lib/apt/lists,id=${APT_LIST_CACHE_ID},sharing=locked                                 \
     --mount=type=bind,src=external/infraCommons/tools/extractDependencies.sh,dst=/tmp/tools/extractDependencies.sh,ro   \
@@ -33,66 +40,22 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=lock
     apt-get install -y --no-install-recommends                                                                          \
       $(sh /tmp/tools/extractDependencies.sh Basics /tmp/systemDependencies.json)
 
-# Install the compiler toolchains together with the per-external-project
-# system dependencies for every project compiled inside this image. Groups
-# without an entry in systemDependencies.json are silently skipped by the
-# script, so listing every externalProjects/*.cmake entry is safe. A group
-# that exists but omits the current OS key is a hard error, so the Gazebo,
-# sdformat, and zenoh groups, which carry no ubuntu 22.04 entries because
-# those projects are not buildable there, are queried only on the other
-# bases.
+# Install the system packages of every group in systemDependencies.json: the compiler
+# toolchains and the dependencies of every project this image may build.
 RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=locked                                      \
     --mount=type=cache,target=/var/lib/apt/lists,id=${APT_LIST_CACHE_ID},sharing=locked                                 \
     --mount=type=bind,src=external/infraCommons/tools/extractDependencies.sh,dst=/tmp/tools/extractDependencies.sh,ro   \
     --mount=type=bind,src=systemDependencies.json,dst=/tmp/systemDependencies.json,ro                                   \
     apt-get update &&                                                                                                   \
-    DEP_GROUPS="Compilers                                                                                               \
-                AbseilExternalProject                                                                                   \
-                ArduPilotExternalProject                                                                                \
-                BoostExternalProject                                                                                    \
-                CapnprotoExternalProject                                                                                \
-                CeresSolverExternalProject                                                                              \
-                Eigen3ExternalProject                                                                                   \
-                FlatBuffersExternalProject                                                                              \
-                GFlagsExternalProject                                                                                   \
-                GlogExternalProject                                                                                     \
-                GoogleTestExternalProject                                                                               \
-                GsoapExternalProject                                                                                    \
-                NlohmannJsonExternalProject                                                                             \
-                OatppExternalProject                                                                                    \
-                OatppWebSocketExternalProject                                                                           \
-                OgreExternalProject                                                                                     \
-                OpenCVExternalProject                                                                                   \
-                ProtobufExternalProject                                                                                 \
-                Python3ExternalProject                                                                                  \
-                SfmlExternalProject                                                                                     \
-                SpdLogExternalProject                                                                                   \
-                SuiteSparseExternalProject                                                                              \
-                VTKExternalProject" &&                                                                                  \
-    if [[ "${OS_BASE}" != *ubuntu-22-04* ]]; then                                                                       \
-      DEP_GROUPS+=" ArduPilotGazeboExternalProject                                                                      \
-                    GazeboExternalProject                                                                               \
-                    GzCmakeExternalProject                                                                              \
-                    GzCommonExternalProject                                                                             \
-                    GzFuelToolsExternalProject                                                                          \
-                    GzGuiExternalProject                                                                                \
-                    GzLaunchExternalProject                                                                             \
-                    GzMathExternalProject                                                                               \
-                    GzMsgsExternalProject                                                                               \
-                    GzPhysicsExternalProject                                                                            \
-                    GzPluginExternalProject                                                                             \
-                    GzRenderingExternalProject                                                                          \
-                    GzSensorsExternalProject                                                                            \
-                    GzSimExternalProject                                                                                \
-                    GzToolsExternalProject                                                                              \
-                    GzTransportExternalProject                                                                          \
-                    GzUtilsExternalProject                                                                              \
-                    SdformatExternalProject                                                                             \
-                    ZenohCExternalProject                                                                               \
-                    ZenohCppExternalProject";                                                                           \
-    fi &&                                                                                                               \
     apt-get install -y --no-install-recommends                                                                          \
-      $(sh /tmp/tools/extractDependencies.sh "${DEP_GROUPS}" /tmp/systemDependencies.json)
+      $(sh /tmp/tools/extractDependencies.sh "$(jq -r '.groups[].group' /tmp/systemDependencies.json)"                  \
+                                             /tmp/systemDependencies.json)
+
+# GitHub answers git's HTTP/2 fetch with an early-hints response that ubuntu 24.04's libcurl 8.5
+# mishandles, and the fetch fails as an authentication prompt. Its git fetches over HTTP/1.1.
+RUN if [[ "${OS_BASE}" == *ubuntu-24-04* ]]; then                                                    \
+      git config --system http.version HTTP/1.1;                                                    \
+    fi
 
 # apt.llvm.org's libomp-N-dev packages all Provide and Conflict on the
 # virtual package libomp-x.y-dev, so only one major can be installed at a

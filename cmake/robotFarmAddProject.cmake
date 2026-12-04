@@ -7,6 +7,7 @@ include(ExternalProject)
 ##   robot_farm_add_project(<name>
 ##     [SHARED_ONLY]
 ##     [SKIP_BY_DEFAULT]
+##     [WHEEL]
 ##     [URL <url> | GIT_REPOSITORY <repository> GIT_TAG <tag>]
 ##     [PATCH <file>]
 ##     [<externalproject_add argument>...]
@@ -21,6 +22,8 @@ include(ExternalProject)
 ##   static builds.
 ## @param SKIP_BY_DEFAULT ROBOT_FARM_SKIP_<name> defaults to ON, for a project the host usually
 ##   provides.
+## @param WHEEL The project builds Python wheels into <BINARY_DIR>/dist with ROBOT_FARM_PYTHON;
+##   once it installs, they are published to the wheelhouse (see robotFarmPython.cmake).
 ## @param PATCH A file under patches/, applied only to the default pin.
 ## @param DEPENDS Projects that build first; their recipes are included here.
 ## @param CMAKE_ARGS Follows the forwarded cache arguments.
@@ -28,15 +31,15 @@ include(ExternalProject)
 ## DEPENDS and CMAKE_ARGS take every argument up to the next keyword of this function, so they
 ## come after the externalproject_add arguments.
 ##
-## Without a source the project is an aggregate: a target that builds its DEPENDS. The option
-## ROBOT_FARM_SKIP_<name> skips any project; a skipped project is an empty target that still
-## orders its DEPENDS.
+## Without a source or externalproject_add arguments the project is an aggregate: a target that
+## builds its DEPENDS. The option ROBOT_FARM_SKIP_<name> skips any project; a skipped project is
+## an empty target that still orders its DEPENDS.
 function(robot_farm_add_project RFAP_NAME)
   if(TARGET ${RFAP_NAME})
     return()
   endif()
 
-  set(OPTIONS_ARGUMENTS SHARED_ONLY SKIP_BY_DEFAULT)
+  set(OPTIONS_ARGUMENTS SHARED_ONLY SKIP_BY_DEFAULT WHEEL)
   set(SINGLE_VALUE_ARGUMENTS URL GIT_REPOSITORY GIT_TAG PATCH)
   set(MULTI_VALUE_ARGUMENTS DEPENDS CMAKE_ARGS)
 
@@ -45,6 +48,10 @@ function(robot_farm_add_project RFAP_NAME)
     "${OPTIONS_ARGUMENTS}"
     "${SINGLE_VALUE_ARGUMENTS}"
     "${MULTI_VALUE_ARGUMENTS}")
+
+  if(RFAP_PARAM_WHEEL)
+    list(APPEND RFAP_PARAM_DEPENDS PythonBuildVenvExternalProject)
+  endif()
 
   foreach(RFAP_DEPENDENCY IN LISTS RFAP_PARAM_DEPENDS)
     include(${ROBOT_FARM_PROJECT_DIR}/${RFAP_DEPENDENCY}.cmake)
@@ -60,9 +67,9 @@ function(robot_farm_add_project RFAP_NAME)
     set(RFAP_SKIPPED ON)
   endif()
 
-  if(RFAP_SKIPPED OR (NOT RFAP_PARAM_URL AND NOT RFAP_PARAM_GIT_REPOSITORY))
-    add_custom_target(${RFAP_NAME})
-  else()
+  set(RFAP_SOURCE "")
+  set(RFAP_PATCH "")
+  if(RFAP_PARAM_URL OR RFAP_PARAM_GIT_REPOSITORY)
     if(RFAP_PARAM_URL)
       set(RFAP_PIN_KEY URL)
       set(RFAP_DEFAULT_PIN ${RFAP_PARAM_URL})
@@ -79,11 +86,14 @@ function(robot_farm_add_project RFAP_NAME)
       list(PREPEND RFAP_SOURCE GIT_REPOSITORY ${RFAP_PARAM_GIT_REPOSITORY})
     endif()
 
-    set(RFAP_PATCH "")
     if(RFAP_PARAM_PATCH AND "${${RFAP_PIN_ENTRY}}" STREQUAL "${RFAP_DEFAULT_PIN}")
       set(RFAP_PATCH PATCH_COMMAND patch -p1 -i ${ROBOT_FARM_PATCH_DIR}/${RFAP_PARAM_PATCH})
     endif()
+  endif()
 
+  if(RFAP_SKIPPED OR NOT (RFAP_SOURCE OR DEFINED RFAP_PARAM_UNPARSED_ARGUMENTS))
+    add_custom_target(${RFAP_NAME})
+  else()
     set(RFAP_ARGUMENTS
       PREFIX ${CMAKE_BINARY_DIR}/${RFAP_SHORT_NAME}
       ${RFAP_SOURCE}
@@ -102,6 +112,12 @@ function(robot_farm_add_project RFAP_NAME)
 
     # Quoted, so the empty values survive into externalproject_add.
     externalproject_add(${RFAP_NAME} "${RFAP_ARGUMENTS}")
+
+    if(RFAP_PARAM_WHEEL)
+      externalproject_add_step(${RFAP_NAME} wheel
+        COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} publish ${ROBOT_FARM_WHEELHOUSE} <BINARY_DIR>/dist
+        DEPENDEES install)
+    endif()
 
     set_property(GLOBAL APPEND PROPERTY ROBOT_FARM_BUILD_LIST ${RFAP_NAME})
   endif()

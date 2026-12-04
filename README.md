@@ -9,7 +9,7 @@ in dependency order, and installs everything into one prefix. Use it when the ap
 old, when you need CUDA builds, or when every machine on a team should carry the same stack.
 
 > 🐧 **Linux only.** Needs C, C++, Fortran, and CUDA (13 or newer) compilers. Tested on
-> Ubuntu 22.04, 24.04, and 26.04. [MIT license](LICENSE).
+> Ubuntu 24.04 and 26.04. [MIT license](LICENSE).
 
 - **No lock-in**: your project stays a plain `find_package` client. Nothing robotFarm-specific
   enters your CMake:
@@ -108,9 +108,9 @@ two options skip that.
 
 ### 📦 Option 1: prebuilt release tarballs
 
-A release is cut by tagging, and each release attaches one install archive per Ubuntu version and
-[CMake preset](#cmake-presets) (`gnu-shared`, `gnu-static`, `clang-shared`, `clang-static`; pick
-`shared` unless you know you need static). Download yours from the
+A release is cut by tagging, and each release attaches one install archive per Ubuntu version,
+built with the `gnu-shared` [CMake preset](#cmake-presets) for CUDA architectures 75, 89 and 90
+(with PTX for newer GPUs). Download yours from the
 [releases page](https://github.com/ajakhotia/robotFarm/releases) and extract it under `/opt`:
 
 ```shell
@@ -130,7 +130,6 @@ sudo apt update && sudo apt install -y --no-install-recommends \
 CI publishes a build-environment image per Ubuntu version. Compilers, every build dependency, and
 a recent `cmake` are preinstalled; robotFarm itself is not:
 
-* `ghcr.io/ajakhotia/robotfarm/ubuntu-22-04/base:latest`
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/base:latest`
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/base:latest`
 
@@ -203,7 +202,7 @@ in use.
 
 ## 🐢 Manual build
 
-The full manual path. Tested on Ubuntu 22.04, 24.04, and 26.04;
+The full manual path. Tested on Ubuntu 24.04 and 26.04;
 [docker/ubuntu.dockerfile](docker/ubuntu.dockerfile) is the working reference.
 
 > To pick a compiler, linkage, or a subset of libraries, read
@@ -405,12 +404,17 @@ Dependencies of the requested projects build automatically. The allowed values a
 - OatppExternalProject
 - OatppWebSocketExternalProject
 - OgreExternalProject
+- OnnxRuntimeExternalProject
 - OpenCVExternalProject
 - ProtobufExternalProject
 - Python3ExternalProject
+- PyTorchExternalProject
 - SfmlExternalProject
 - SpdLogExternalProject
 - SuiteSparseExternalProject
+- TensorRTExternalProject
+- TorchTensorRTExternalProject
+- TorchVisionExternalProject
 - VTKExternalProject
 
 ### Declaring your project's robotFarm system packages
@@ -429,6 +433,45 @@ consumer builds its images. To derive a `RobotFarmDependencies` group for your p
 
 The `systemDependencies.txt` that a configure emits is the same computation performed for the
 configured build list, so it makes a convenient cross-check for a hand-derived group.
+
+## 🐍 Python wheels
+
+Every Python binding robotFarm builds also lands as a wheel in one flat directory,
+`${INSTALL_TREE}/share/robotFarm/wheels`:
+
+| Wheel | Built from |
+|---|---|
+| `opencv-python` | OpenCV's `cv2` module |
+| `torch` | PyTorch, with CUDA, cuDNN and NCCL |
+| `torchvision` | torchvision, with its CUDA kernels |
+| `tensorrt` | NVIDIA's TensorRT 11.4 binding, from the TensorRT archive robotFarm installs |
+| `torch-tensorrt` | Torch-TensorRT's Python frontend |
+| `onnxruntime` | Microsoft's prebuilt `onnxruntime-gpu` (CUDA provider); its source is unavailable |
+
+Each wheel carries the name PyPI packages depend on, so a dependency of a dependency resolves to
+robotFarm's build, and the upstream version with the local label `+robotfarm` (`2.15.0+robotfarm`).
+Install with pip, passing the directory's `constraints.txt`, which pins each wheel to its
+robotFarm version (pip otherwise takes a newer release from PyPI):
+
+```shell
+WHEELS=/opt/robotFarm/share/robotFarm/wheels
+pip install --find-links ${WHEELS} --constraint ${WHEELS}/constraints.txt torch torchvision ultralytics
+```
+
+or declare the directory as a uv flat index, which uv consults before PyPI:
+
+```toml
+[[tool.uv.index]]
+name = "robotfarm"
+url = "/opt/robotFarm/share/robotFarm/wheels"
+format = "flat"
+```
+
+The wheels link against the libraries in the prefix (TensorRT among them, under
+`lib/TensorRT-Enterprise`) and the NVIDIA apt packages (CUDA, cuDNN, NCCL) rather than bundling
+them, so they suit the machine or image they were built for.
+They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
+the deadsnakes PPA on Ubuntu 24.04).
 
 ## 🧑‍💻 Developer notes
 
