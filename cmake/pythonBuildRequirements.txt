@@ -4,6 +4,7 @@ cffi
 ninja
 numpy>=2
 packaging>=24.2
+patchelf
 pyyaml
 scikit-build-core>=1.0
 setuptools>=77,<82

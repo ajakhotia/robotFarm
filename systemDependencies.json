@@ -142,8 +142,8 @@
     },
     {
       "group": "OnnxRuntimeExternalProject",
-      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
-      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13",
       "tag": "all"
     },
     {
@@ -186,12 +186,6 @@
       "group": "SuiteSparseExternalProject",
       "ubuntu:24.04": "libgmp-dev libmpfr-dev libopenblas-dev m4",
       "ubuntu:26.04": "libgmp-dev libmpfr-dev libopenblas-dev m4",
-      "tag": "all"
-    },
-    {
-      "group": "TorchTensorRTExternalProject",
-      "ubuntu:24.04": "libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
-      "ubuntu:26.04": "libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
       "tag": "all"
     },
     {

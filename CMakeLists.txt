@@ -103,6 +103,7 @@ set(ROBOT_FARM_REQUESTED_BUILD_LIST
   SfmlExternalProject
   SpdLogExternalProject
   SuiteSparseExternalProject
+  TensorRTExternalProject
   TorchTensorRTExternalProject
   TorchVisionExternalProject
   VTKExternalProject

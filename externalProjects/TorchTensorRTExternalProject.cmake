@@ -1,7 +1,7 @@
 #[[ The Python (dynamo) frontend only; the TorchScript C++ runtime, the only user of the pinned
     pybind11, builds with Bazel against downloaded TensorRT and CUDA archives. RELEASE takes the
-    version from BUILD_VERSION; the DLFW profile requires the system's TensorRT instead of
-    PyPI's tensorrt-cu13 wheels. ]]
+    version from BUILD_VERSION; the DLFW profile takes robotFarm's tensorrt wheel instead of
+    PyPI's tensorrt-cu13 ones. ]]
 robot_farm_add_project(TorchTensorRTExternalProject
   SHARED_ONLY
   WHEEL
@@ -15,4 +15,5 @@ robot_farm_add_project(TorchTensorRTExternalProject
       -C--build-option=--dlfw
   INSTALL_COMMAND ""
   DEPENDS
-    PyTorchExternalProject)
+    PyTorchExternalProject
+    TensorRTExternalProject)

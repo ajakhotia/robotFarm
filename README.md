@@ -412,6 +412,7 @@ Dependencies of the requested projects build automatically. The allowed values a
 - SfmlExternalProject
 - SpdLogExternalProject
 - SuiteSparseExternalProject
+- TensorRTExternalProject
 - TorchTensorRTExternalProject
 - TorchVisionExternalProject
 - VTKExternalProject
@@ -443,6 +444,7 @@ Every Python binding robotFarm builds also lands as a wheel in one flat director
 | `opencv-python` | OpenCV's `cv2` module |
 | `torch` | PyTorch, with CUDA, cuDNN and NCCL |
 | `torchvision` | torchvision, with its CUDA kernels |
+| `tensorrt` | NVIDIA's TensorRT 11.4 binding, from the TensorRT archive robotFarm installs |
 | `torch-tensorrt` | Torch-TensorRT's Python frontend |
 | `onnxruntime` | ONNX Runtime with the CUDA and TensorRT providers |
 
@@ -465,8 +467,9 @@ url = "/opt/robotFarm/share/robotFarm/wheels"
 format = "flat"
 ```
 
-The wheels link against the libraries in the prefix and the NVIDIA apt packages (CUDA, cuDNN,
-NCCL, TensorRT) rather than bundling them, so they suit the machine or image they were built for.
+The wheels link against the libraries in the prefix (TensorRT among them, under
+`lib/TensorRT-Enterprise`) and the NVIDIA apt packages (CUDA, cuDNN, NCCL) rather than bundling
+them, so they suit the machine or image they were built for.
 They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
 the deadsnakes PPA on Ubuntu 24.04). ONNX Runtime is skipped by default because its
 upstream repository is currently unavailable; pass

@@ -26,7 +26,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
       --cuda_home ${CMAKE_CUDA_COMPILER_TOOLKIT_ROOT}
       --cudnn_home /usr
       --use_tensorrt
-      --tensorrt_home /usr
+      --tensorrt_home ${CMAKE_INSTALL_PREFIX}/lib/TensorRT-Enterprise
       --cmake_extra_defines
         CMAKE_C_COMPILER=${CMAKE_C_COMPILER}
         CMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
@@ -46,4 +46,5 @@ robot_farm_add_project(OnnxRuntimeExternalProject
     Eigen3ExternalProject
     FlatBuffersExternalProject
     NlohmannJsonExternalProject
-    ProtobufExternalProject)
+    ProtobufExternalProject
+    TensorRTExternalProject)

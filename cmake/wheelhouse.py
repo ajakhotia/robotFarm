@@ -4,6 +4,9 @@ pack:    builds a wheel from import packages installed under a prefix, for bindi
          project installs a module instead of producing a wheel.
 rename:  renames the wheels of a directory to another distribution name and version, for
          projects whose wheel name or version cannot be configured.
+adopt:   takes the wheel of a distribution that suits this interpreter from a directory of
+         prebuilt wheels, adds a directory to the RPATH of its shared objects and relabels its
+         version, for vendors that ship wheels whose libraries robotFarm installs.
 publish: copies a directory of wheels into the wheelhouse and installs them into the running
          interpreter, so later wheels can build against them. The wheelhouse's constraints.txt
          pins every distribution to its robotFarm version, since pip otherwise prefers a newer
@@ -19,7 +22,8 @@ import sys
 import sysconfig
 import tempfile
 
-from packaging.utils import parse_wheel_filename
+import packaging.tags
+from packaging.utils import canonicalize_name, parse_wheel_filename
 
 
 def pack(name, version, requirements, prefix, packages, outdir):
@@ -50,24 +54,43 @@ def pack(name, version, requirements, prefix, packages, outdir):
                        check=True)
 
 
-def rename(name, version, dist):
+def rewrite(wheel, outdir, name, version, rpath=None):
     distribution = name.replace("-", "_")
+    with tempfile.TemporaryDirectory() as staging:
+        subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheel],
+                       check=True)
+        tree = next(pathlib.Path(staging).iterdir())
+        dist_info = next(tree.glob("*.dist-info"))
+        metadata = dist_info / "METADATA"
+        lines = metadata.read_text().splitlines(keepends=True)
+        lines = [f"Name: {name}\n" if line.startswith("Name: ") else
+                 f"Version: {version}\n" if line.startswith("Version: ") else line
+                 for line in lines]
+        metadata.write_text("".join(lines))
+        dist_info.rename(tree / f"{distribution}-{version}.dist-info")
+        if rpath:
+            patchelf = pathlib.Path(sys.prefix, "bin", "patchelf")
+            for shared_object in tree.rglob("*.so*"):
+                subprocess.run([patchelf, "--add-rpath", rpath, shared_object], check=True)
+        pathlib.Path(outdir).mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, "-m", "wheel", "pack", "--dest-dir", outdir, tree],
+                       check=True)
+
+
+def rename(name, version, dist):
     for wheel in sorted(dist.glob("*.whl")):
-        with tempfile.TemporaryDirectory() as staging:
-            subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheel],
-                           check=True)
-            tree = next(pathlib.Path(staging).iterdir())
-            dist_info = next(tree.glob("*.dist-info"))
-            metadata = dist_info / "METADATA"
-            lines = metadata.read_text().splitlines(keepends=True)
-            lines = [f"Name: {name}\n" if line.startswith("Name: ") else
-                     f"Version: {version}\n" if line.startswith("Version: ") else line
-                     for line in lines]
-            metadata.write_text("".join(lines))
-            dist_info.rename(tree / f"{distribution}-{version}.dist-info")
-            wheel.unlink()
-            subprocess.run([sys.executable, "-m", "wheel", "pack", "--dest-dir", dist, tree],
-                           check=True)
+        rewrite(wheel, dist, name, version)
+        wheel.unlink()
+
+
+def adopt(name, version, rpath, source, outdir):
+    supported = set(packaging.tags.sys_tags())
+    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
+              if parse_wheel_filename(wheel.name)[0] == canonicalize_name(name)
+              and supported & parse_wheel_filename(wheel.name)[3]]
+    if len(wheels) != 1:
+        sys.exit(f"Expected one {name} wheel for this interpreter in {source}, found {wheels}.")
+    rewrite(wheels[0], outdir, name, version, rpath)
 
 
 def publish(wheelhouse, dist):
@@ -106,6 +129,13 @@ def main():
     rename_parser.add_argument("--version", required=True)
     rename_parser.add_argument("dist", type=pathlib.Path, help="Directory of built wheels.")
 
+    adopt_parser = verbs.add_parser("adopt")
+    adopt_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
+    adopt_parser.add_argument("--version", required=True)
+    adopt_parser.add_argument("--rpath", required=True, help="Directory to add to the RPATH.")
+    adopt_parser.add_argument("--outdir", required=True, type=pathlib.Path)
+    adopt_parser.add_argument("source", type=pathlib.Path, help="Directory of prebuilt wheels.")
+
     publish_parser = verbs.add_parser("publish")
     publish_parser.add_argument("wheelhouse", type=pathlib.Path)
     publish_parser.add_argument("dist", type=pathlib.Path, help="Directory of built wheels.")
@@ -116,6 +146,9 @@ def main():
              arguments.packages, arguments.outdir)
     elif arguments.verb == "rename":
         rename(arguments.name, arguments.version, arguments.dist)
+    elif arguments.verb == "adopt":
+        adopt(arguments.name, arguments.version, arguments.rpath, arguments.source,
+              arguments.outdir)
     else:
         publish(arguments.wheelhouse, arguments.dist)
 
