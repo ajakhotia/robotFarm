@@ -405,12 +405,16 @@ Dependencies of the requested projects build automatically. The allowed values a
 - OatppExternalProject
 - OatppWebSocketExternalProject
 - OgreExternalProject
+- OnnxRuntimeExternalProject (skipped by default, see [Python wheels](#-python-wheels))
 - OpenCVExternalProject
 - ProtobufExternalProject
 - Python3ExternalProject
+- PyTorchExternalProject
 - SfmlExternalProject
 - SpdLogExternalProject
 - SuiteSparseExternalProject
+- TorchTensorRTExternalProject
+- TorchVisionExternalProject
 - VTKExternalProject
 
 ### Declaring your project's robotFarm system packages
@@ -429,6 +433,45 @@ consumer builds its images. To derive a `RobotFarmDependencies` group for your p
 
 The `systemDependencies.txt` that a configure emits is the same computation performed for the
 configured build list, so it makes a convenient cross-check for a hand-derived group.
+
+## 🐍 Python wheels
+
+Every Python binding robotFarm builds also lands as a wheel in one flat directory,
+`${INSTALL_TREE}/share/robotFarm/wheels`:
+
+| Wheel | Built from |
+|---|---|
+| `opencv-python` | OpenCV's `cv2` module |
+| `torch` | PyTorch, with CUDA, cuDNN and NCCL |
+| `torchvision` | torchvision, with its CUDA kernels |
+| `torch-tensorrt` | Torch-TensorRT's Python frontend |
+| `onnxruntime` | ONNX Runtime with the CUDA and TensorRT providers |
+
+Each wheel carries the name PyPI packages depend on, so a dependency of a dependency resolves to
+robotFarm's build, and the upstream version with the local label `+robotfarm` (`2.15.0+robotfarm`).
+Install with pip, passing the directory's `constraints.txt`, which pins each wheel to its
+robotFarm version (pip otherwise takes a newer release from PyPI):
+
+```shell
+WHEELS=/opt/robotFarm/share/robotFarm/wheels
+pip install --find-links ${WHEELS} --constraint ${WHEELS}/constraints.txt torch torchvision ultralytics
+```
+
+or declare the directory as a uv flat index, which uv consults before PyPI:
+
+```toml
+[[tool.uv.index]]
+name = "robotfarm"
+url = "/opt/robotFarm/share/robotFarm/wheels"
+format = "flat"
+```
+
+The wheels link against the libraries in the prefix and the NVIDIA apt packages (CUDA, cuDNN,
+NCCL, TensorRT) rather than bundling them, so they suit the machine or image they were built for.
+They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
+the deadsnakes PPA on Ubuntu 22.04 and 24.04). ONNX Runtime is skipped by default because its
+upstream repository is currently unavailable; pass
+`-DROBOT_FARM_SKIP_OnnxRuntimeExternalProject:BOOL=OFF` once it returns.
 
 ## 🧑‍💻 Developer notes
 

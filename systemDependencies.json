@@ -150,10 +150,17 @@
       "tag": "all"
     },
     {
+      "group": "OnnxRuntimeExternalProject",
+      "ubuntu:22.04": "libcudnn9-dev-cuda-13 libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "tag": "all"
+    },
+    {
       "group": "OpenCVExternalProject",
-      "ubuntu:22.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev python3-dev python3-numpy libqt6core5compat6-dev qt6-base-dev v4l-utils",
-      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev python3-dev python3-numpy qt6-5compat-dev qt6-base-dev v4l-utils",
-      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev python3-dev python3-numpy qt6-5compat-dev qt6-base-dev v4l-utils",
+      "ubuntu:22.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev libqt6core5compat6-dev qt6-base-dev v4l-utils",
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils",
       "tag": "all"
     },
     {
@@ -162,6 +169,20 @@
       "ubuntu:24.04": "libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libreadline-dev libsqlite3-dev libgdbm-dev libdb5.3-dev libbz2-dev libexpat1-dev liblzma-dev libffi-dev uuid-dev tk tk-dev linux-headers-generic tcl-dev",
       "ubuntu:26.04": "libssl-dev zlib1g-dev libncurses-dev libreadline-dev libsqlite3-dev libgdbm-dev libdb5.3-dev libbz2-dev libexpat1-dev liblzma-dev libffi-dev uuid-dev tk tk-dev linux-headers-generic tcl-dev",
       "tag": "skip"
+    },
+    {
+      "group": "PythonBuildVenvExternalProject",
+      "ubuntu:22.04": "python3.14 python3.14-dev python3.14-venv",
+      "ubuntu:24.04": "python3.14 python3.14-dev python3.14-venv",
+      "ubuntu:26.04": "python3.14 python3.14-dev python3.14-venv",
+      "tag": "all"
+    },
+    {
+      "group": "PyTorchExternalProject",
+      "ubuntu:22.04": "libcudnn9-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev",
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev",
+      "tag": "all"
     },
     {
       "group": "SdformatExternalProject",
@@ -181,6 +202,20 @@
       "ubuntu:22.04": "libgmp-dev libmpfr-dev libopenblas-dev m4",
       "ubuntu:24.04": "libgmp-dev libmpfr-dev libopenblas-dev m4",
       "ubuntu:26.04": "libgmp-dev libmpfr-dev libopenblas-dev m4",
+      "tag": "all"
+    },
+    {
+      "group": "TorchTensorRTExternalProject",
+      "ubuntu:22.04": "libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "ubuntu:24.04": "libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "ubuntu:26.04": "libnvinfer-dev libnvinfer-plugin-dev libnvonnxparsers-dev",
+      "tag": "all"
+    },
+    {
+      "group": "TorchVisionExternalProject",
+      "ubuntu:22.04": "libjpeg-dev libpng-dev libwebp-dev",
+      "ubuntu:24.04": "libjpeg-dev libpng-dev libwebp-dev",
+      "ubuntu:26.04": "libjpeg-dev libpng-dev libwebp-dev",
       "tag": "all"
     },
     {

@@ -220,9 +220,24 @@ if(ROBOT_FARM_OPENCV_WITH_CONTRIB)
   endif()
 endif()
 
+# The build venv's interpreter carries NumPy 2, whose headers the bindings must compile against.
+list(APPEND OPENCV_CMAKE_ARGS
+  -DBUILD_opencv_python3:BOOL=ON
+  -DPYTHON3_EXECUTABLE:FILEPATH=${ROBOT_FARM_PYTHON})
+
 # The patch, proposed upstream, accepts CMake's special CUDA architecture values (all, native).
+# cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
+  WHEEL
   URL "https://github.com/opencv/opencv/archive/refs/tags/5.0.0.tar.gz"
   PATCH opencv.patch
+  INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
+    COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack
+      --name opencv-python
+      --version 5.0.0+${ROBOT_FARM_WHEEL_LABEL}
+      --requires numpy>=2
+      --prefix ${CMAKE_INSTALL_PREFIX}
+      --outdir <BINARY_DIR>/dist
+      cv2
   DEPENDS ${OPENCV_DEPENDS}
   CMAKE_ARGS ${OPENCV_CMAKE_ARGS})

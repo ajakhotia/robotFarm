@@ -25,6 +25,13 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=lock
     apt-get install -y --no-install-recommends                                                      \
       gettext-base jq
 
+# Python bindings and wheels build for Python 3.14, which ubuntu 22.04 and 24.04 take from the
+# deadsnakes PPA.
+RUN --mount=type=bind,src=external/infraCommons/tools/apt/addAptSources.sh,dst=/tmp/tools/addAptSources.sh,ro           \
+    if [[ "${OS_BASE}" == *ubuntu-22-04* || "${OS_BASE}" == *ubuntu-24-04* ]]; then                                     \
+      bash /tmp/tools/addAptSources.sh -y deadsnakes;                                                                   \
+    fi
+
 RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=locked                                      \
     --mount=type=cache,target=/var/lib/apt/lists,id=${APT_LIST_CACHE_ID},sharing=locked                                 \
     --mount=type=bind,src=external/infraCommons/tools/extractDependencies.sh,dst=/tmp/tools/extractDependencies.sh,ro   \
@@ -62,12 +69,17 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=lock
                 OatppExternalProject                                                                                    \
                 OatppWebSocketExternalProject                                                                           \
                 OgreExternalProject                                                                                     \
+                OnnxRuntimeExternalProject                                                                              \
                 OpenCVExternalProject                                                                                   \
                 ProtobufExternalProject                                                                                 \
                 Python3ExternalProject                                                                                  \
+                PythonBuildVenvExternalProject                                                                          \
+                PyTorchExternalProject                                                                                  \
                 SfmlExternalProject                                                                                     \
                 SpdLogExternalProject                                                                                   \
                 SuiteSparseExternalProject                                                                              \
+                TorchTensorRTExternalProject                                                                            \
+                TorchVisionExternalProject                                                                              \
                 VTKExternalProject" &&                                                                                  \
     if [[ "${OS_BASE}" != *ubuntu-22-04* ]]; then                                                                       \
       DEP_GROUPS+=" ArduPilotGazeboExternalProject                                                                      \

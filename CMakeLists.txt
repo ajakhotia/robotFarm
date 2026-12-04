@@ -94,13 +94,17 @@ set(ROBOT_FARM_REQUESTED_BUILD_LIST
   OatppExternalProject
   OatppWebSocketExternalProject
   OgreExternalProject
+  OnnxRuntimeExternalProject
   OpenCVExternalProject
   ProtobufExternalProject
   Python3ExternalProject
+  PyTorchExternalProject
   SdformatExternalProject
   SfmlExternalProject
   SpdLogExternalProject
   SuiteSparseExternalProject
+  TorchTensorRTExternalProject
+  TorchVisionExternalProject
   VTKExternalProject
   ZenohCExternalProject
   ZenohCppExternalProject
@@ -110,6 +114,7 @@ set(ROBOT_FARM_REQUESTED_BUILD_LIST
 set(ROBOT_FARM_PROJECT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/externalProjects)
 set(ROBOT_FARM_PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/robotFarmAddProject.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/robotFarmPython.cmake)
 
 foreach(ROBOT_FARM_PROJECT IN LISTS ROBOT_FARM_REQUESTED_BUILD_LIST)
   include(${ROBOT_FARM_PROJECT_DIR}/${ROBOT_FARM_PROJECT}.cmake)

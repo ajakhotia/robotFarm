@@ -105,7 +105,7 @@ jobs:
         os_base:
           - name: ubuntu:22.04
             slug: ubuntu-22-04
-            build-list: "AbseilExternalProject;ArduPilotExternalProject;BoostExternalProject;CapnprotoExternalProject;CeresSolverExternalProject;Eigen3ExternalProject;FlatBuffersExternalProject;GFlagsExternalProject;GlogExternalProject;GoogleTestExternalProject;GsoapExternalProject;NlohmannJsonExternalProject;OatppExternalProject;OatppWebSocketExternalProject;OgreExternalProject;OpenCVExternalProject;ProtobufExternalProject;Python3ExternalProject;SfmlExternalProject;SpdLogExternalProject;SuiteSparseExternalProject;VTKExternalProject"
+            build-list: "AbseilExternalProject;ArduPilotExternalProject;BoostExternalProject;CapnprotoExternalProject;CeresSolverExternalProject;Eigen3ExternalProject;FlatBuffersExternalProject;GFlagsExternalProject;GlogExternalProject;GoogleTestExternalProject;GsoapExternalProject;NlohmannJsonExternalProject;OatppExternalProject;OatppWebSocketExternalProject;OgreExternalProject;OnnxRuntimeExternalProject;OpenCVExternalProject;ProtobufExternalProject;Python3ExternalProject;PyTorchExternalProject;SfmlExternalProject;SpdLogExternalProject;SuiteSparseExternalProject;TorchTensorRTExternalProject;TorchVisionExternalProject;VTKExternalProject"
           - name: ubuntu:24.04
             slug: ubuntu-24-04
             build-list: ""
@@ -176,6 +176,7 @@ jobs:
             --env CMAKE_BUILD_PARALLEL_LEVEL=4                                                            \
             --env CARGO_BUILD_JOBS=4                                                                      \
             --env JOBS=4                                                                                  \
+            --env MAX_JOBS=4                                                                              \
             --env BUILD_LIST="${{ matrix.os_base.build-list }}"                                           \
             "${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}"      \
             bash -c '
