@@ -9,7 +9,7 @@ in dependency order, and installs everything into one prefix. Use it when the ap
 old, when you need CUDA builds, or when every machine on a team should carry the same stack.
 
 > 🐧 **Linux only.** Needs C, C++, Fortran, and CUDA (13 or newer) compilers. Tested on
-> Ubuntu 22.04, 24.04, and 26.04. [MIT license](LICENSE).
+> Ubuntu 24.04 and 26.04. [MIT license](LICENSE).
 
 - **No lock-in**: your project stays a plain `find_package` client. Nothing robotFarm-specific
   enters your CMake:
@@ -108,9 +108,9 @@ two options skip that.
 
 ### 📦 Option 1: prebuilt release tarballs
 
-A release is cut by tagging, and each release attaches one install archive per Ubuntu version and
-[CMake preset](#cmake-presets) (`gnu-shared`, `gnu-static`, `clang-shared`, `clang-static`; pick
-`shared` unless you know you need static). Download yours from the
+A release is cut by tagging, and each release attaches one install archive per Ubuntu version,
+built with the `gnu-shared` [CMake preset](#cmake-presets) for CUDA architectures 75, 89 and 90
+(with PTX for newer GPUs). Download yours from the
 [releases page](https://github.com/ajakhotia/robotFarm/releases) and extract it under `/opt`:
 
 ```shell
@@ -130,7 +130,6 @@ sudo apt update && sudo apt install -y --no-install-recommends \
 CI publishes a build-environment image per Ubuntu version. Compilers, every build dependency, and
 a recent `cmake` are preinstalled; robotFarm itself is not:
 
-* `ghcr.io/ajakhotia/robotfarm/ubuntu-22-04/base:latest`
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/base:latest`
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/base:latest`
 
@@ -203,7 +202,7 @@ in use.
 
 ## 🐢 Manual build
 
-The full manual path. Tested on Ubuntu 22.04, 24.04, and 26.04;
+The full manual path. Tested on Ubuntu 24.04 and 26.04;
 [docker/ubuntu.dockerfile](docker/ubuntu.dockerfile) is the working reference.
 
 > To pick a compiler, linkage, or a subset of libraries, read
@@ -469,7 +468,7 @@ format = "flat"
 The wheels link against the libraries in the prefix and the NVIDIA apt packages (CUDA, cuDNN,
 NCCL, TensorRT) rather than bundling them, so they suit the machine or image they were built for.
 They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
-the deadsnakes PPA on Ubuntu 22.04 and 24.04). ONNX Runtime is skipped by default because its
+the deadsnakes PPA on Ubuntu 24.04). ONNX Runtime is skipped by default because its
 upstream repository is currently unavailable; pass
 `-DROBOT_FARM_SKIP_OnnxRuntimeExternalProject:BOOL=OFF` once it returns.
 

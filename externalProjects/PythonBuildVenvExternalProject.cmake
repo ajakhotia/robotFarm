@@ -1,4 +1,4 @@
-# Wheels carry this interpreter's cpXY tag. Ubuntu 22.04 and 24.04 get python3.14 from deadsnakes.
+# Wheels carry this interpreter's cpXY tag. Ubuntu 24.04 gets python3.14 from deadsnakes.
 set(ROBOT_FARM_PYTHON_EXECUTABLE python3.14 CACHE STRING
   "Interpreter, by name or path, that every Python binding and wheel is built for")
 

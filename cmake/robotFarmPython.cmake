@@ -32,17 +32,17 @@ function(robot_farm_cuda_architectures)
     message(FATAL_ERROR "robot_farm_cuda_architectures: OUTPUT_VARIABLE is required.")
   endif()
 
-  string(TOUPPER "${CMAKE_CUDA_ARCHITECTURES}" RFCA_SPECIAL_VALUE)
-  string(REPLACE "-" "_" RFCA_SPECIAL_VALUE "${RFCA_SPECIAL_VALUE}")
-
   set(RFCA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES})
-  if(DEFINED CMAKE_CUDA_ARCHITECTURES_${RFCA_SPECIAL_VALUE})
+  if(RFCA_ARCHITECTURES MATCHES "^(all|all-major|native)$")
+    string(TOUPPER "${RFCA_ARCHITECTURES}" RFCA_SPECIAL_VALUE)
+    string(REPLACE "-" "_" RFCA_SPECIAL_VALUE "${RFCA_SPECIAL_VALUE}")
     set(RFCA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES_${RFCA_SPECIAL_VALUE}})
   endif()
 
+  # CMake's bare architecture embeds SASS and PTX, which PyTorch spells +PTX.
   if(RFCA_PARAM_TORCH_STYLE)
-    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "-(real|virtual)$" "")
-    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "^([0-9]+)([0-9])([a-z]?)$" "\\1.\\2\\3")
+    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "^([0-9]+)([0-9])([a-z]?)-real$" "\\1.\\2\\3")
+    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "^([0-9]+)([0-9])([a-z]?)(-virtual)?$" "\\1.\\2\\3+PTX")
     list(JOIN RFCA_ARCHITECTURES " " RFCA_ARCHITECTURES)
   endif()
 
