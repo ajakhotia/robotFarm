@@ -404,7 +404,7 @@ Dependencies of the requested projects build automatically. The allowed values a
 - OatppExternalProject
 - OatppWebSocketExternalProject
 - OgreExternalProject
-- OnnxRuntimeExternalProject (skipped by default, see [Python wheels](#-python-wheels))
+- OnnxRuntimeExternalProject
 - OpenCVExternalProject
 - ProtobufExternalProject
 - Python3ExternalProject
@@ -446,7 +446,7 @@ Every Python binding robotFarm builds also lands as a wheel in one flat director
 | `torchvision` | torchvision, with its CUDA kernels |
 | `tensorrt` | NVIDIA's TensorRT 11.4 binding, from the TensorRT archive robotFarm installs |
 | `torch-tensorrt` | Torch-TensorRT's Python frontend |
-| `onnxruntime` | ONNX Runtime with the CUDA and TensorRT providers |
+| `onnxruntime` | Microsoft's prebuilt `onnxruntime-gpu` (CUDA provider); its source is unavailable |
 
 Each wheel carries the name PyPI packages depend on, so a dependency of a dependency resolves to
 robotFarm's build, and the upstream version with the local label `+robotfarm` (`2.15.0+robotfarm`).
@@ -471,9 +471,7 @@ The wheels link against the libraries in the prefix (TensorRT among them, under
 `lib/TensorRT-Enterprise`) and the NVIDIA apt packages (CUDA, cuDNN, NCCL) rather than bundling
 them, so they suit the machine or image they were built for.
 They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
-the deadsnakes PPA on Ubuntu 24.04). ONNX Runtime is skipped by default because its
-upstream repository is currently unavailable; pass
-`-DROBOT_FARM_SKIP_OnnxRuntimeExternalProject:BOOL=OFF` once it returns.
+the deadsnakes PPA on Ubuntu 24.04).
 
 ## 🧑‍💻 Developer notes
 
