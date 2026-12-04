@@ -51,6 +51,12 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${APT_VAR_CACHE_ID},sharing=lock
       $(sh /tmp/tools/extractDependencies.sh "$(jq -r '.groups[].group' /tmp/systemDependencies.json)"                  \
                                              /tmp/systemDependencies.json)
 
+# GitHub answers git's HTTP/2 fetch with an early-hints response that ubuntu 24.04's libcurl 8.5
+# mishandles, and the fetch fails as an authentication prompt. Its git fetches over HTTP/1.1.
+RUN if [[ "${OS_BASE}" == *ubuntu-24-04* ]]; then                                                    \
+      git config --system http.version HTTP/1.1;                                                    \
+    fi
+
 # apt.llvm.org's libomp-N-dev packages all Provide and Conflict on the
 # virtual package libomp-x.y-dev, so only one major can be installed at a
 # time. We pick libomp-22-dev (matches clang-22's resource dir natively)
