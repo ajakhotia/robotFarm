@@ -1,27 +1,8 @@
-if(TARGET Python3ExternalProject)
-  return()
-endif()
-
-include(ExternalProject)
-
-option(ROBOT_FARM_SKIP_Python3ExternalProject "Forcefully skip Python3" ON)
-
-if(ROBOT_FARM_SKIP_Python3ExternalProject)
-  add_custom_target(Python3ExternalProject)
-else()
-  list(APPEND ROBOT_FARM_BUILD_LIST Python3ExternalProject)
-
-  set(ROBOT_FARM_PYTHON3_URL
-    "https://github.com/python/cpython/archive/refs/tags/v3.14.7.tar.gz"
-    CACHE STRING
-    "URL of the Python3 source archive")
-
-  externalproject_add(Python3ExternalProject
-    PREFIX ${CMAKE_CURRENT_BINARY_DIR}/python3
-    URL ${ROBOT_FARM_PYTHON3_URL}
-    DOWNLOAD_NO_PROGRESS ON
-
-    CONFIGURE_COMMAND <SOURCE_DIR>/configure
+# The system Python 3 serves by default.
+robot_farm_add_project(Python3ExternalProject
+  SKIP_BY_DEFAULT
+  URL "https://github.com/python/cpython/archive/refs/tags/v3.14.7.tar.gz"
+  CONFIGURE_COMMAND <SOURCE_DIR>/configure
     --prefix=${CMAKE_INSTALL_PREFIX}
     --enable-shared
     --enable-optimizations
@@ -38,4 +19,3 @@ else()
     --with-fpectl
     --with-computed-gotos
     --with-ensurepip=upgrade)
-endif()
