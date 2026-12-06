@@ -21,5 +21,9 @@ robot_farm_add_project(CeresSolverExternalProject
   CMAKE_ARGS
     # Off by default, which drops the sparse solvers.
     -DWITH_SUITESPARSE:BOOL=ON
+    # Never installed, and the benchmarks crash compilers under arm64 emulation.
+    -DBUILD_BENCHMARKS:BOOL=OFF
+    -DBUILD_EXAMPLES:BOOL=OFF
+    -DBUILD_TESTING:BOOL=OFF
     "-DCMAKE_C_FLAGS:STRING=${OpenMP_C_FLAGS} ${CMAKE_C_FLAGS} ${CERES_CUDA_INCLUDE_FLAGS}"
     "-DCMAKE_CXX_FLAGS:STRING=${OpenMP_CXX_FLAGS} ${CMAKE_CXX_FLAGS} ${CERES_CUDA_INCLUDE_FLAGS}")

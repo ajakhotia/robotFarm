@@ -7,15 +7,5 @@ robot_farm_add_project(Python3ExternalProject
     --enable-shared
     --enable-optimizations
     --enable-loadable-sqlite-extensions
-    --disable-ipv6
-    --enable-big-digits=30
     --with-lto
-    --with-system-expat
-    --with-system-ffi
-    --with-system-libmpdec
-    --with-signal-module
-    --with-threads
-    --with-pymalloc
-    --with-fpectl
-    --with-computed-gotos
-    --with-ensurepip=upgrade)
+    --with-system-expat)
