@@ -80,7 +80,7 @@ jobs:
 
 
   test-find-package:
-    name: test-find-package (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }}, ${{ matrix.libraries.set }})
+    name: test-find-package (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }}, ${{ matrix.package-set }})
     needs: build-images
     runs-on: ${{ matrix.arch.runner }}
     strategy:
@@ -93,11 +93,7 @@ jobs:
           - name: arm64
             runner: ubuntu-24.04-arm
         # Ceres's FindSuiteSparse clashes with SuiteSparse's configs (ceres-solver#1116).
-        libraries:
-          - set: all-but-ceres
-            names: absl;AMD;Boost;CAMD;CapnProto;CCOLAMD;CHOLMOD;COLAMD;Eigen3;flatbuffers;Gflags;Glog;GTest;nlohmann_json;oatpp;oatpp-websocket;OGRE;OpenCV;protobuf;Python3;spdlog;SPQR;SuiteSparse_config;TensorRT-Enterprise;VTK
-          - set: ceres
-            names: Ceres
+        package-set: [all-but-ceres, ceres]
 
     steps:
       - name: self-checkout
@@ -114,12 +110,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Every CMake package the image installs, named by its config file.
+      - name: package-names
+        id: package-names
+        env:
+          IMAGE: ${{ matrix.deploy-image.image }}
+          PACKAGE_SET: ${{ matrix.package-set }}
+        run: |
+          names=$(docker run --rm "${IMAGE}" find /opt/robotFarm -name '*Config.cmake' -o -name '*-config.cmake' |
+                    sed -E 's|.*/||; s/(-config|Config)\.cmake$//' | sort -u)
+          if [ "${PACKAGE_SET}" = ceres ]; then names=Ceres; else names=$(grep -vx Ceres <<< "${names}"); fi
+          echo "names=$(paste -sd ';' <<< "${names}")" >> "${GITHUB_OUTPUT}"
+
       - name: find-library
         id: find-library
         uses: ./external/infraCommons/.github/actions/cmake-find-package
         with:
           image-name: ${{ matrix.deploy-image.image }}
-          library-names: ${{ matrix.libraries.names }}
+          library-names: ${{ steps.package-names.outputs.names }}
 
 
   aggregate-test-find-package:

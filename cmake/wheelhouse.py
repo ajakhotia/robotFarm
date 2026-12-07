@@ -2,8 +2,6 @@
 
 pack:    builds a wheel from import packages installed under a prefix, for bindings whose
          project installs a module instead of producing a wheel.
-rename:  renames the wheels of a directory to another distribution name and version, for
-         projects whose wheel name or version cannot be configured.
 adopt:   takes the wheel of a distribution that suits this interpreter from a directory of
          prebuilt wheels and republishes it under robotFarm's name and version, optionally adding
          a directory to the RPATH of its shared objects, for vendors that ship only wheels.
@@ -54,10 +52,17 @@ def pack(name, version, requirements, prefix, packages, outdir):
                        check=True)
 
 
-def rewrite(wheel, outdir, name, version, rpath=None):
+def adopt(name, version, rpath, upstream, source, outdir):
+    supported = set(packaging.tags.sys_tags())
+    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
+              if parse_wheel_filename(wheel.name)[0] == canonicalize_name(upstream)
+              and supported & parse_wheel_filename(wheel.name)[3]]
+    if len(wheels) != 1:
+        sys.exit(f"Expected one {upstream} wheel for this interpreter in {source}, found {wheels}.")
+
     distribution = name.replace("-", "_")
     with tempfile.TemporaryDirectory() as staging:
-        subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheel],
+        subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheels[0]],
                        check=True)
         tree = next(pathlib.Path(staging).iterdir())
         dist_info = next(tree.glob("*.dist-info"))
@@ -75,22 +80,6 @@ def rewrite(wheel, outdir, name, version, rpath=None):
         pathlib.Path(outdir).mkdir(parents=True, exist_ok=True)
         subprocess.run([sys.executable, "-m", "wheel", "pack", "--dest-dir", outdir, tree],
                        check=True)
-
-
-def rename(name, version, dist):
-    for wheel in sorted(dist.glob("*.whl")):
-        rewrite(wheel, dist, name, version)
-        wheel.unlink()
-
-
-def adopt(name, version, rpath, upstream, source, outdir):
-    supported = set(packaging.tags.sys_tags())
-    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
-              if parse_wheel_filename(wheel.name)[0] == canonicalize_name(upstream)
-              and supported & parse_wheel_filename(wheel.name)[3]]
-    if len(wheels) != 1:
-        sys.exit(f"Expected one {upstream} wheel for this interpreter in {source}, found {wheels}.")
-    rewrite(wheels[0], outdir, name, version, rpath)
 
 
 def publish(wheelhouse, dist):
@@ -124,11 +113,6 @@ def main():
     pack_parser.add_argument("--outdir", required=True)
     pack_parser.add_argument("packages", nargs="+", help="Import package directories.")
 
-    rename_parser = verbs.add_parser("rename")
-    rename_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
-    rename_parser.add_argument("--version", required=True)
-    rename_parser.add_argument("dist", type=pathlib.Path, help="Directory of built wheels.")
-
     adopt_parser = verbs.add_parser("adopt")
     adopt_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
     adopt_parser.add_argument("--version", required=True)
@@ -146,8 +130,6 @@ def main():
     if arguments.verb == "pack":
         pack(arguments.name, arguments.version, arguments.requires, arguments.prefix,
              arguments.packages, arguments.outdir)
-    elif arguments.verb == "rename":
-        rename(arguments.name, arguments.version, arguments.dist)
     elif arguments.verb == "adopt":
         adopt(arguments.name, arguments.version, arguments.rpath,
               arguments.upstream_name or arguments.name, arguments.source, arguments.outdir)

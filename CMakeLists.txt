@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.27)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/external/infraCommons/cmake/utilities/forwardedCacheArgs.cmake)
 
@@ -6,16 +6,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/external/infraCommons/cmake/utilities/forwar
 capture_user_cache_entries(OUTPUT_VARIABLE ROBOT_FARM_USER_CACHE_ENTRIES)
 
 project(robotFarm VERSION 0.1.0.0 LANGUAGES C CXX CUDA Fortran)
-
-# Date extracted files at extraction time so a changed archive triggers a rebuild.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24.1)
-  cmake_policy(SET CMP0135 NEW)
-endif()
-
-# Tooling targets belong to the top-level build only.
-if(PROJECT_IS_TOP_LEVEL)
-  add_subdirectory(external)
-endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Global flag to build shared libraries [Default: OFF]")
 set(BUILD_TESTING OFF CACHE BOOL "Global flag used by CTest [Default: OFF]")
@@ -37,9 +27,7 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
 # Binding modules are shared even in static builds, so archives must be PIC.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-if(CMAKE_INSTALL_PREFIX)
-  list(PREPEND CMAKE_PREFIX_PATH ${CMAKE_INSTALL_PREFIX})
-endif()
+list(PREPEND CMAKE_PREFIX_PATH ${CMAKE_INSTALL_PREFIX})
 
 compose_forwarded_cache_args(
   OUTPUT_VARIABLE ROBOT_FARM_FORWARDED_CMAKE_ARGS
@@ -59,60 +47,15 @@ compose_forwarded_cache_args(
     CMAKE_POSITION_INDEPENDENT_CODE
     CMAKE_PREFIX_PATH)
 
-set(ROBOT_FARM_REQUESTED_BUILD_LIST
-  AbseilExternalProject
-  ArduPilotExternalProject
-  ArduPilotGazeboExternalProject
-  BoostExternalProject
-  CapnprotoExternalProject
-  CeresSolverExternalProject
-  CudssExternalProject
-  Eigen3ExternalProject
-  FlatBuffersExternalProject
-  GFlagsExternalProject
-  GazeboExternalProject
-  GlogExternalProject
-  GoogleTestExternalProject
-  GsoapExternalProject
-  GzCmakeExternalProject
-  GzCommonExternalProject
-  GzFuelToolsExternalProject
-  GzGuiExternalProject
-  GzLaunchExternalProject
-  GzMathExternalProject
-  GzMsgsExternalProject
-  GzPhysicsExternalProject
-  GzPluginExternalProject
-  GzRenderingExternalProject
-  GzSensorsExternalProject
-  GzSimExternalProject
-  GzToolsExternalProject
-  GzTransportExternalProject
-  GzUtilsExternalProject
-  NlohmannJsonExternalProject
-  OatppExternalProject
-  OatppWebSocketExternalProject
-  OgreExternalProject
-  OnnxRuntimeExternalProject
-  OpenCVExternalProject
-  ProtobufExternalProject
-  Python3ExternalProject
-  PyTorchExternalProject
-  SdformatExternalProject
-  SfmlExternalProject
-  SpdLogExternalProject
-  SuiteSparseExternalProject
-  TensorRTExternalProject
-  TorchTensorRTExternalProject
-  TorchVisionExternalProject
-  VTKExternalProject
-  ZenohCExternalProject
-  ZenohCppExternalProject
-  CACHE STRING
-  "Semi-colon separated list of projects requested by the user. Default includes all")
-
 set(ROBOT_FARM_PROJECT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/externalProjects)
 set(ROBOT_FARM_PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)
+
+# Every recipe under externalProjects/ is a project; the default build requests them all.
+file(GLOB ROBOT_FARM_PROJECTS RELATIVE ${ROBOT_FARM_PROJECT_DIR} CONFIGURE_DEPENDS ${ROBOT_FARM_PROJECT_DIR}/*.cmake)
+list(TRANSFORM ROBOT_FARM_PROJECTS REPLACE "\\.cmake$" "")
+set(ROBOT_FARM_REQUESTED_BUILD_LIST "${ROBOT_FARM_PROJECTS}" CACHE STRING
+  "Projects to build, each the name of a recipe under externalProjects/")
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/robotFarmAddProject.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/robotFarmPython.cmake)
 
@@ -135,10 +78,7 @@ execute_process(
 
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/systemDependencies.txt "${ROBOT_FARM_SYSTEM_DEPENDENCY_STR}")
 
-add_custom_command(
-  OUTPUT ${CMAKE_INSTALL_PREFIX}/systemDependencies.txt
-  COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/systemDependencies.txt ${CMAKE_INSTALL_PREFIX}/systemDependencies.txt
-  DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/systemDependencies.txt
-  COMMENT "Installing ${CMAKE_CURRENT_BINARY_DIR}/systemDependencies.txt to ${CMAKE_INSTALL_PREFIX}/systemDependencies.txt")
-
-add_custom_target(systemDependenciesManifest ALL DEPENDS ${CMAKE_INSTALL_PREFIX}/systemDependencies.txt)
+add_custom_target(systemDependenciesManifest ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${CMAKE_CURRENT_BINARY_DIR}/systemDependencies.txt
+    ${CMAKE_INSTALL_PREFIX}/systemDependencies.txt)

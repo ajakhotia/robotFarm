@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/var/cache/apt,id=${CACHE_NAMESPACE}-apt-cache,sha
     apt-get update &&                                                                                                   \
     apt-get full-upgrade -y --no-install-recommends &&                                                                  \
     apt-get install -y --no-install-recommends                                                                          \
-      ca-certificates curl gettext-base gnupg jq software-properties-common &&                                          \
+      ca-certificates curl gnupg jq software-properties-common &&                                          \
     bash /tmp/tools/addAptSources.sh -y &&                                                                              \
     if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then                                              \
       bash /tmp/tools/addAptSources.sh -y deadsnakes;                                                                   \
@@ -116,7 +116,6 @@ RUN --mount=type=bind,target=/tmp/robotFarm-src                                 
           ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                \
           ${CUDA_ARCHITECTURES:+-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}} &&               \
     cmake --build /tmp/robotFarm-build --parallel 1 &&                                             \
-    cmake --install /tmp/robotFarm-build &&                                                        \
     ccache --show-stats &&                                                                         \
     rm -rf /tmp/robotFarm-build
 

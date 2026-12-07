@@ -25,7 +25,7 @@ include(ExternalProject)
 ## @param WHEEL The project builds Python wheels into <BINARY_DIR>/dist with ROBOT_FARM_PYTHON;
 ##   once it installs, they are published to the wheelhouse (see robotFarmPython.cmake).
 ## @param PATCH A file under patches/, applied only to the default pin.
-## @param DEPENDS Projects that build first; their recipes are included here.
+## @param DEPENDS Projects that build first; the recipe of each one not yet declared is included.
 ## @param CMAKE_ARGS Follows the forwarded cache arguments.
 ##
 ## DEPENDS and CMAKE_ARGS take every argument up to the next keyword of this function, so they
@@ -54,7 +54,9 @@ function(robot_farm_add_project RFAP_NAME)
   endif()
 
   foreach(RFAP_DEPENDENCY IN LISTS RFAP_PARAM_DEPENDS)
-    include(${ROBOT_FARM_PROJECT_DIR}/${RFAP_DEPENDENCY}.cmake)
+    if(NOT TARGET ${RFAP_DEPENDENCY})
+      include(${ROBOT_FARM_PROJECT_DIR}/${RFAP_DEPENDENCY}.cmake)
+    endif()
   endforeach()
 
   string(REGEX REPLACE "ExternalProject$" "" RFAP_SHORT_NAME ${RFAP_NAME})

@@ -1,197 +1,80 @@
-option(ROBOT_FARM_OPENCV_WITH_CONTRIB
-  "Build OpenCV with the contrib modules (Apache-2 licensed; also the gate for the CUDA modules, which live in contrib)"
-  ON)
+#[[ Only options that differ from OpenCV's own Linux defaults are set; detection and platform
+    gating stay with OpenCV. Contrib, which holds the CUDA modules, builds unless
+    ROBOT_FARM_SKIP_OpenCVContribExternalProject is set; pass -DOPENCV_ENABLE_NONFREE=ON for its
+    non-free algorithms, after checking their licences. ]]
+set(OPENCV_VERSION 5.1.0)
 
-option(ROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB
-  "Additionally enable the non-free algorithms inside contrib. Please be sure to comply with the licensing"
-  OFF)
-
-set(OPENCV_DEPENDS
-  CeresSolverExternalProject
-  Eigen3ExternalProject
-  GFlagsExternalProject
-  GlogExternalProject
-  OgreExternalProject
-  ProtobufExternalProject
-  Python3ExternalProject
-  VTKExternalProject)
+robot_farm_add_project(OpenCVContribExternalProject
+  URL "https://github.com/opencv/opencv_contrib/archive/refs/tags/${OPENCV_VERSION}.tar.gz"
+  CONFIGURE_COMMAND ""
+  BUILD_COMMAND ""
+  INSTALL_COMMAND "")
 
 set(OPENCV_CMAKE_ARGS
   # contrib's sfm includes glog 0.7 the legacy way, which needs this define.
   -DCMAKE_CXX_FLAGS:STRING=-DGLOG_USE_GLOG_EXPORT
 
-  # Options OpenCV detects or gates by platform (IPP, the ARM HALs, the CUDA libraries, the
-  # Windows, Apple and Android backends) are left to it; the dependencies enable them.
-  -DBUILD_CUDA_STUBS:BOOL=OFF
-  -DBUILD_DOCS:BOOL=OFF
-  -DBUILD_EXAMPLES:BOOL=OFF
-  -DBUILD_JASPER:BOOL=OFF
   -DBUILD_JAVA:BOOL=OFF
-  -DBUILD_JPEG:BOOL=OFF
   -DBUILD_opencv_apps:BOOL=OFF
   -DBUILD_opencv_cudacodec:BOOL=OFF
-  -DBUILD_opencv_js:BOOL=OFF
-  -DBUILD_opencv_world:BOOL=OFF
-  -DBUILD_OPENEXR:BOOL=OFF
-  -DBUILD_OPENJPEG:BOOL=OFF
   -DBUILD_PACKAGE:BOOL=OFF
   -DBUILD_PERF_TESTS:BOOL=OFF
-  -DBUILD_PNG:BOOL=OFF
-  -DBUILD_TBB:BOOL=OFF
   -DBUILD_TESTS:BOOL=OFF
-  -DBUILD_TIFF:BOOL=OFF
-  -DBUILD_WEBP:BOOL=OFF
-  -DBUILD_WITH_DEBUG_INFO:BOOL=OFF
-  -DBUILD_ZLIB:BOOL=OFF
-
-  -DCV_DISABLE_OPTIMIZATION:BOOL=OFF
-  # SIMD: baseline SSE3 with runtime dispatch up to AVX-512; OFF compiles zero
-  # dispatched files and forfeits every vectorized kernel.
-  -DCV_ENABLE_INTRINSICS:BOOL=ON
   -DCV_TRACE:BOOL=OFF
-
-  -DENABLE_BUILD_HARDENING:BOOL=OFF
   -DENABLE_CCACHE:BOOL=OFF
-  -DENABLE_CONFIG_VERIFICATION:BOOL=OFF
-  -DENABLE_COVERAGE:BOOL=OFF
   -DENABLE_CUDA_FIRST_CLASS_LANGUAGE:BOOL=ON
   -DENABLE_FAST_MATH:BOOL=ON
-  -DENABLE_FLAKE8:BOOL=OFF
-  -DENABLE_GNU_STL_DEBUG:BOOL=OFF
-  -DENABLE_IMPL_COLLECTION:BOOL=OFF
-  -DENABLE_INSTRUMENTATION:BOOL=OFF
-  -DENABLE_LTO:BOOL=OFF
-  -DENABLE_NOISY_WARNINGS:BOOL=OFF
   -DENABLE_OMIT_FRAME_POINTER:BOOL=OFF
-  -DENABLE_PRECOMPILED_HEADERS:BOOL=OFF
-  -DENABLE_PROFILING:BOOL=OFF
-  -DENABLE_PYLINT:BOOL=OFF
-  -DENABLE_THIN_LTO:BOOL=OFF
-
-  -DGENERATE_ABI_DESCRIPTOR:BOOL=OFF
-
-  -DINSTALL_BIN_EXAMPLES:BOOL=OFF
-  -DINSTALL_C_EXAMPLES:BOOL=OFF
-  -DINSTALL_CREATE_DISTRIB:BOOL=OFF
-  -DINSTALL_PYTHON_EXAMPLES:BOOL=OFF
-  -DINSTALL_TESTS:BOOL=OFF
-  -DINSTALL_TO_MANGLED_PATHS:BOOL=OFF
-
-  -DOBSENSOR_USE_ORBBEC_SDK:BOOL=OFF
-
-  -DOPENCV_DISABLE_ENV_SUPPORT:BOOL=OFF
-  -DOPENCV_DISABLE_FILESYSTEM_SUPPORT:BOOL=OFF
-  -DOPENCV_DISABLE_THREAD_SUPPORT:BOOL=OFF
   -DOPENCV_ENABLE_MEMALIGN:BOOL=OFF
-  -DOPENCV_ENABLE_MEMORY_SANITIZER:BOOL=OFF
-  -DOPENCV_GENERATE_PKGCONFIG:BOOL=OFF
   -DOPENCV_GENERATE_SETUPVARS:BOOL=OFF
-  -DOPENCV_SEMIHOSTING:BOOL=OFF
-  -DOPENCV_WARNINGS_ARE_ERRORS:BOOL=OFF
 
   -DWITH_1394:BOOL=ON
-  -DWITH_ARAVIS:BOOL=OFF
-  -DWITH_AVIF:BOOL=ON
-  -DWITH_CANN:BOOL=OFF
-  -DWITH_CLP:BOOL=OFF
-  -DWITH_CUDA:BOOL=OFF
-  -DWITH_EIGEN:BOOL=ON
-  -DWITH_FFMPEG:BOOL=ON
-  -DWITH_FRAMEBUFFER:BOOL=OFF
-  -DWITH_FRAMEBUFFER_XVFB:BOOL=OFF
   -DWITH_GDAL:BOOL=ON
-  -DWITH_GDCM:BOOL=OFF
   -DWITH_GPHOTO2:BOOL=ON
-  -DWITH_GSTREAMER:BOOL=ON
-  # highgui takes exactly one GUI backend; Qt6 supersedes GTK3 (overlay, zoom,
-  # window persistence) and Qt6 is already a prefix-wide dependency via VTK.
+  # highgui takes one GUI backend; Qt6 supersedes GTK3 and VTK already brings it.
   -DWITH_GTK:BOOL=OFF
-  -DWITH_GTK_2_X:BOOL=OFF
-  -DWITH_HALIDE:BOOL=OFF
-  -DWITH_HPX:BOOL=OFF
-  -DWITH_IMGCODEC_GIF:BOOL=ON
-  -DWITH_IMGCODEC_HDR:BOOL=ON
-  -DWITH_IMGCODEC_PFM:BOOL=ON
-  -DWITH_IMGCODEC_PXM:BOOL=ON
-  -DWITH_IMGCODEC_SUNRASTER:BOOL=ON
   -DWITH_JASPER:BOOL=OFF
-  -DWITH_JPEG:BOOL=ON
   -DWITH_JPEGXL:BOOL=ON
-  -DWITH_LAPACK:BOOL=ON
-  -DWITH_LIBREALSENSE:BOOL=OFF
-  -DWITH_MFX:BOOL=OFF
-  -DWITH_ONNX:BOOL=OFF
-  -DWITH_OPENCL:BOOL=ON
-  -DWITH_OPENCL_SVM:BOOL=OFF
-  -DWITH_OPENCLAMDBLAS:BOOL=ON
-  -DWITH_OPENCLAMDFFT:BOOL=ON
-  -DWITH_OPENEXR:BOOL=ON
   -DWITH_OPENGL:BOOL=ON
-  -DWITH_OPENJPEG:BOOL=ON
   -DWITH_OPENMP:BOOL=ON
-  -DWITH_OPENNI:BOOL=OFF
-  -DWITH_OPENNI2:BOOL=OFF
-  -DWITH_OPENVINO:BOOL=OFF
-  -DWITH_OPENVX:BOOL=OFF
-  -DWITH_PNG:BOOL=ON
-  -DWITH_PROTOBUF:BOOL=ON
-  -DWITH_PVAPI:BOOL=OFF
   -DWITH_QT:BOOL=ON
-  -DWITH_QUIRC:BOOL=OFF
-  -DWITH_SPNG:BOOL=OFF
   -DWITH_TBB:BOOL=ON
-  -DWITH_TIFF:BOOL=ON
-  -DWITH_TIMVX:BOOL=OFF
-  -DWITH_UEYE:BOOL=OFF
-  -DWITH_V4L:BOOL=ON
-  -DWITH_VTK:BOOL=ON
   -DWITH_VULKAN:BOOL=ON
-  -DWITH_WAYLAND:BOOL=OFF
-  -DWITH_WEBNN:BOOL=OFF
-  -DWITH_WEBP:BOOL=ON
-  -DWITH_XIMEA:BOOL=OFF
-  -DWITH_XINE:BOOL=OFF
-  -DWITH_ZLIB_NG:BOOL=OFF
-)
 
-find_package(CUDAToolkit)
+  # The build venv's interpreter carries NumPy 2, whose headers the bindings compile against.
+  -DBUILD_opencv_python3:BOOL=ON
+  -DPYTHON3_EXECUTABLE:FILEPATH=${ROBOT_FARM_PYTHON})
 
-# The CUDA modules live in contrib.
-if(CUDAToolkit_FOUND AND ROBOT_FARM_OPENCV_WITH_CONTRIB)
+if(NOT ROBOT_FARM_SKIP_OpenCVContribExternalProject)
+  externalproject_get_property(OpenCVContribExternalProject SOURCE_DIR)
   list(APPEND OPENCV_CMAKE_ARGS
+    -DOPENCV_EXTRA_MODULES_PATH:PATH=${SOURCE_DIR}/modules
     -DWITH_CUDA:BOOL=ON
     -DCUDA_FAST_MATH:BOOL=ON)
 endif()
-
-if(ROBOT_FARM_OPENCV_WITH_CONTRIB)
-  include(${CMAKE_CURRENT_LIST_DIR}/OpenCVContribExternalProject.cmake)
-  externalproject_get_property(OpenCVContribExternalProject SOURCE_DIR)
-  list(APPEND OPENCV_DEPENDS OpenCVContribExternalProject)
-  list(APPEND OPENCV_CMAKE_ARGS -DOPENCV_EXTRA_MODULES_PATH:PATH=${SOURCE_DIR}/modules)
-
-  if(ROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB)
-    list(APPEND OPENCV_CMAKE_ARGS -DOPENCV_ENABLE_NONFREE:BOOL=ON)
-  endif()
-endif()
-
-# The build venv's interpreter carries NumPy 2, whose headers the bindings must compile against.
-list(APPEND OPENCV_CMAKE_ARGS
-  -DBUILD_opencv_python3:BOOL=ON
-  -DPYTHON3_EXECUTABLE:FILEPATH=${ROBOT_FARM_PYTHON})
 
 # The patch, proposed upstream, accepts CMake's special CUDA architecture values (all, native).
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
-  URL "https://github.com/opencv/opencv/archive/refs/tags/5.1.0.tar.gz"
+  URL "https://github.com/opencv/opencv/archive/refs/tags/${OPENCV_VERSION}.tar.gz"
   PATCH opencv.patch
   INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
     COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack
       --name opencv-python
-      --version 5.1.0+${ROBOT_FARM_WHEEL_LABEL}
+      --version ${OPENCV_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
       --requires numpy>=2
       --prefix ${CMAKE_INSTALL_PREFIX}
       --outdir <BINARY_DIR>/dist
       cv2
-  DEPENDS ${OPENCV_DEPENDS}
+  DEPENDS
+    CeresSolverExternalProject
+    Eigen3ExternalProject
+    GFlagsExternalProject
+    GlogExternalProject
+    OgreExternalProject
+    OpenCVContribExternalProject
+    ProtobufExternalProject
+    Python3ExternalProject
+    VTKExternalProject
   CMAKE_ARGS ${OPENCV_CMAKE_ARGS})
