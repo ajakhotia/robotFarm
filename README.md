@@ -98,7 +98,7 @@ Exact versions and feature flags are pinned per recipe in
 [externalProjects/](externalProjects). One licensing-sensitive gate to know about: OpenCV's
 contrib modules and CUDA features build only with
 `-DROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB:BOOL=ON`, which is off by default and off in the
-release tarballs.
+published images.
 
 ## ⚡ Quick Start
 
@@ -106,35 +106,50 @@ Three ways in, ordered by effort. Building everything from source takes tens of 
 two options skip that.
 
 
-### 📦 Option 1: prebuilt release tarballs
+### 📦 Option 1: prebuilt deploy images
 
-A release is cut by tagging, and each release attaches one install archive per Ubuntu version,
-built with the `gnu-shared` [CMake preset](#cmake-presets) for CUDA architectures 75, 89 and 90
-(with PTX for newer GPUs). Download yours from the
-[releases page](https://github.com/ajakhotia/robotFarm/releases) and extract it under `/opt`:
+CI publishes a multi-arch (amd64 and arm64) image per Ubuntu version with robotFarm installed
+under `/opt/robotFarm`, built with the `gnu-shared` [CMake preset](#cmake-presets) for CUDA
+architectures 75, 89 and 90 (with PTX for newer GPUs):
 
-```shell
-tar --zstd -C /opt -xf robotFarm-<os>-<preset>-sha-<commit>.tar.zst
+* `ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/deploy:latest`
+* `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest`
+
+A release is cut by tagging, and adds its version as a tag (`3.0.0`, `3.0`); a `sha-<commit>` tag
+pins any build. `CMAKE_PREFIX_PATH` already points at `/opt/robotFarm`, so `find_package` works
+out of the box. Build on it directly, or copy the install tree onto an image of your own on the
+same Ubuntu version:
+
+```dockerfile
+FROM ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/deploy:3.0.0
+
+# or, onto another base:
+COPY --from=ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/deploy:3.0.0 /opt/robotFarm /opt/robotFarm
 ```
 
-The archive ships a `systemDependencies.txt` at its root. It lists the system packages the
-libraries need at runtime. Install them:
-
-```shell
-sudo apt update && sudo apt install -y --no-install-recommends \
-  $(cat /opt/robotFarm/systemDependencies.txt)
-```
+The copied tree needs the runtime packages listed in `/opt/robotFarm/systemDependencies.txt`.
 
 ### 🐳 Option 2: prebuilt base images
 
-CI publishes a build-environment image per Ubuntu version. Compilers, every build dependency, and
-a recent `cmake` are preinstalled; robotFarm itself is not:
+The deploy images sit on a build-environment image per Ubuntu version, published beside them.
+Compilers, every build dependency, and a recent `cmake` are preinstalled; robotFarm itself is
+not:
 
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/base:latest`
 * `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/base:latest`
 
-Replace `latest` with a `sha-<commit>` tag to pin a version. The recipe is
-[docker/ubuntu.dockerfile](docker/ubuntu.dockerfile).
+Both images come from one recipe, [docker-bake.hcl](docker-bake.hcl) over
+[docker/ubuntu.dockerfile](docker/ubuntu.dockerfile), which CI runs unchanged. Builds read the
+build cache CI publishes, so an unchanged image is pulled rather than rebuilt; that needs a
+`docker-container` builder:
+
+```shell
+docker buildx create --name robotfarm --driver docker-container --use
+PLATFORMS=linux/amd64 docker buildx bake ubuntu-26-04-deploy --load
+```
+
+Drop `PLATFORMS` to build both architectures, and set `PUSH_CACHE=true` (logged in to `ghcr.io`)
+to publish your build cache for others. The header of `docker-bake.hcl` lists every knob.
 
 Build robotFarm inside a container and keep the install tree on the host:
 
@@ -163,10 +178,6 @@ install the runtime packages on the host:
 sudo apt update && sudo apt install -y --no-install-recommends \
   $(cat /tmp/robotFarm-install/systemDependencies.txt)
 ```
-
-For CI, bake a derived image once: `FROM` the base image, then either run the same build in a
-`RUN` layer or extract a release tarball into it. Jobs then start with the stack already in
-place.
 
 ### 🧑‍💻 Option 3: quickBuild.sh
 

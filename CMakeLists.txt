@@ -12,10 +12,9 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24.1)
   cmake_policy(SET CMP0135 NEW)
 endif()
 
-# Tooling and image targets belong to the top-level build only.
+# Tooling targets belong to the top-level build only.
 if(PROJECT_IS_TOP_LEVEL)
   add_subdirectory(external)
-  add_subdirectory(docker)
 endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Global flag to build shared libraries [Default: OFF]")

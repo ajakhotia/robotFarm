@@ -11,105 +11,21 @@ on:
     branches:
       - main
 
-# Superseded runs of the same ref waste the shared build machine, so cancel them for pull
-# requests. Push and tag runs on main are never cancelled mid-flight.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  base-stage:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        os_base:
-          - name: ubuntu:24.04
-            image: ghcr.io/ajakhotia/infracommons/weekly-base/ubuntu-24-04:latest
-          - name: ubuntu:26.04
-            image: ghcr.io/ajakhotia/infracommons/weekly-base/ubuntu-26-04:latest
-
-    steps:
-      - name: self-checkout
-        id: self-checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      - name: setup-login
-        id: setup-login
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: setup-buildx
-        id: setup-buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: job-cache-base
-        id: job-cache-base
-        uses: ./external/infraCommons/.github/actions/oci-compliant-image-name
-        with:
-          build-name: job-cache/${{ matrix.os_base.name }}/base
-
-      - name: image-name-base
-        id: image-name-base
-        uses: ./external/infraCommons/.github/actions/oci-compliant-image-name
-        with:
-          build-name: ${{ matrix.os_base.name }}/base
-
-      - name: base
-        id: base
-        uses: ./external/infraCommons/.github/actions/docker-typical-build-push
-        with:
-          dockerfile: docker/ubuntu.dockerfile
-          target-stage: base
-          cache-backend: registry
-          image-name: ${{ steps.image-name-base.outputs.name }}
-          shared-cache-to: ${{ steps.job-cache-base.outputs.name }}:cache
-          build-args: |
-            OS_BASE=${{ matrix.os_base.image }}
-
-
-  aggregate-base-stage:
-    name: aggregate-base-stage
-    if: always()
-    needs: [base-stage]
-    runs-on: ubuntu-latest
-    steps:
-      - name: self-checkout
-        id: self-checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      - name: aggregate
-        id: aggregate
-        uses: ./external/infraCommons/.github/actions/matrix-aggregate
-        with:
-          result: ${{ needs.base-stage.result }}
-
-
-  build-package:
-    needs: base-stage
+  build-images:
     runs-on: self-hosted
-    # A cold build, PyTorch included, outlasts the default six hours.
-    timeout-minutes: 1440
-    strategy:
-      fail-fast: false
-      matrix:
-        os_base:
-          - name: ubuntu:24.04
-            slug: ubuntu-24-04
-          - name: ubuntu:26.04
-            slug: ubuntu-26-04
+    timeout-minutes: 8640
+    outputs:
+      deploy-images: ${{ steps.deploy-images.outputs.json }}
 
     steps:
       - name: self-checkout
         id: self-checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: true
 
@@ -121,11 +37,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: image-name-base
-        id: image-name-base
-        uses: ./external/infraCommons/.github/actions/oci-compliant-image-name
-        with:
-          build-name: ${{ matrix.os_base.name }}/base
+      - name: setup-qemu
+        id: setup-qemu
+        uses: docker/setup-qemu-action@v4
+
+      # A long-lived builder keeps ccache between runs.
+      - name: setup-builder
+        id: setup-builder
+        run: docker buildx inspect robotfarm || docker buildx create --name robotfarm --driver docker-container
 
       - name: docker-metadata
         id: docker-metadata
@@ -133,114 +52,49 @@ jobs:
         with:
           tags: |
             type=sha,format=long
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
-      - name: archive-name
-        id: archive-name
-        shell: bash
+      - name: bake
+        id: bake
+        uses: docker/bake-action@v7
+        env:
+          TAGS: ${{ join(fromJSON(steps.docker-metadata.outputs.json).tags, ',') }}
+          PUSH_CACHE: true
+        with:
+          source: .
+          builder: robotfarm
+          push: true
+
+      - name: deploy-images
+        id: deploy-images
+        env:
+          METADATA: ${{ steps.bake.outputs.metadata }}
         run: |
-          stem="robotFarm-${{ matrix.os_base.slug }}-gnu-shared"
-          echo "stem=${stem}"                                                          >> "${GITHUB_OUTPUT}"
-          echo "file=${stem}-${{ steps.docker-metadata.outputs.version }}.tar.zst"     >> "${GITHUB_OUTPUT}"
-
-      - name: build-and-package
-        id: build-and-package
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p "${RUNNER_TEMP}/archive"
-
-          docker run --rm                                                                                 \
-            --volume "${GITHUB_WORKSPACE}":/tmp/robotFarm-src:ro                                          \
-            --volume "robotfarm-ccache-${{ matrix.os_base.slug }}":/var/cache/ccache                      \
-            --volume "robotfarm-cargo-${{ matrix.os_base.slug }}":/var/cache/cargo                        \
-            --volume "${RUNNER_TEMP}/archive":/archive                                                    \
-            --env CCACHE_DIR=/var/cache/ccache                                                            \
-            --env CCACHE_MAXSIZE=20G                                                                      \
-            --env CMAKE_C_COMPILER_LAUNCHER=ccache                                                        \
-            --env CMAKE_CXX_COMPILER_LAUNCHER=ccache                                                      \
-            --env CMAKE_CUDA_COMPILER_LAUNCHER=ccache                                                     \
-            --env CARGO_HOME=/var/cache/cargo/home                                                        \
-            --env CMAKE_BUILD_PARALLEL_LEVEL=4                                                            \
-            --env CARGO_BUILD_JOBS=4                                                                      \
-            --env JOBS=4                                                                                  \
-            --env MAX_JOBS=4                                                                              \
-            "${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}"      \
-            bash -c '
-              set -euo pipefail
-
-              ccache --zero-stats
-
-              # Turing, Ada, and Hopper with its PTX, which newer GPUs compile on first load.
-              # Local builds keep the toolchain default of all.
-              cmake -S /tmp/robotFarm-src                                                        \
-                    -B /tmp/robotFarm-build                                                      \
-                    --preset gnu-shared                                                          \
-                    -DCMAKE_CUDA_ARCHITECTURES="75-real;89-real;90"
-
-              # Projects build serially, each capped at 4 jobs by the environment above.
-              # This script is single-quoted: never use an apostrophe in it.
-              cmake --build   /tmp/robotFarm-build --parallel 1
-              cmake --install /tmp/robotFarm-build
-
-              ccache --show-stats
-
-              tar --zstd -C /opt -cf /archive/${{ steps.archive-name.outputs.file }} robotFarm
-            '
-
-      - name: upload-artifact
-        id: upload-artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.archive-name.outputs.stem }}
-          path: ${{ runner.temp }}/archive/${{ steps.archive-name.outputs.file }}
-          retention-days: 14
-          if-no-files-found: error
-
-      - name: publish-release
-        id: publish-release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ runner.temp }}/archive/${{ steps.archive-name.outputs.file }}
-          fail_on_unmatched_files: true
+          jq -c '[to_entries[] | select(.key | endswith("-deploy")) | {
+                    target: .key,
+                    image: ((.value."image.name" | split(",")[0] | sub(":[^:/]+$"; ""))
+                            + "@" + .value."containerimage.digest")
+                  }]' <<< "${METADATA}" | sed 's/^/json=/' >> "${GITHUB_OUTPUT}"
 
 
-  aggregate-build-package:
-    name: aggregate-build-package
-    if: always()
-    needs: [build-package]
-    runs-on: ubuntu-latest
-    steps:
-      - name: self-checkout
-        id: self-checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      - name: aggregate
-        id: aggregate
-        uses: ./external/infraCommons/.github/actions/matrix-aggregate
-        with:
-          result: ${{ needs.build-package.result }}
-
-
-  find-package:
-    name: find-package (${{ matrix.os_base.slug }}, ${{ matrix.libraries.set }})
-    needs: build-package
-    runs-on: ubuntu-latest
+  test-find-package:
+    name: test-find-package (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }}, ${{ matrix.libraries.set }})
+    needs: build-images
+    runs-on: ${{ matrix.arch.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os_base:
-          - name: ubuntu:24.04
-            slug: ubuntu-24-04
-          - name: ubuntu:26.04
-            slug: ubuntu-26-04
-        # Ceres configures alone: its bundled FindSuiteSparse.cmake clashes with SuiteSparse's
-        # per-component config files in one configure (ceres-solver/ceres-solver#1116).
+        deploy-image: ${{ fromJSON(needs.build-images.outputs.deploy-images) }}
+        arch:
+          - name: amd64
+            runner: ubuntu-latest
+          - name: arm64
+            runner: ubuntu-24.04-arm
+        # Ceres's FindSuiteSparse clashes with SuiteSparse's configs (ceres-solver#1116).
         libraries:
-          - set: all
+          - set: all-but-ceres
             names: absl;AMD;Boost;CAMD;CapnProto;CCOLAMD;CHOLMOD;COLAMD;Eigen3;flatbuffers;Gflags;Glog;GTest;nlohmann_json;oatpp;oatpp-websocket;OGRE;OpenCV;protobuf;Python3;spdlog;SPQR;SuiteSparse_config;TensorRT-Enterprise;VTK
           - set: ceres
             names: Ceres
@@ -248,7 +102,7 @@ jobs:
     steps:
       - name: self-checkout
         id: self-checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: true
 
@@ -260,55 +114,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: image-name-base
-        id: image-name-base
-        uses: ./external/infraCommons/.github/actions/oci-compliant-image-name
-        with:
-          build-name: ${{ matrix.os_base.name }}/base
-
-      - name: docker-metadata
-        id: docker-metadata
-        uses: docker/metadata-action@v6
-        with:
-          tags: |
-            type=sha,format=long
-
-      - name: archive-name
-        id: archive-name
-        shell: bash
-        run: |
-          echo "stem=robotFarm-${{ matrix.os_base.slug }}-gnu-shared" >> "${GITHUB_OUTPUT}"
-
-      - name: download-artifact
-        id: download-artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ steps.archive-name.outputs.stem }}
-          path: ${{ runner.temp }}/artifact
-
       - name: find-library
         id: find-library
         uses: ./external/infraCommons/.github/actions/cmake-find-package
         with:
-          image-name: ${{ steps.image-name-base.outputs.name }}:${{ steps.docker-metadata.outputs.version }}
+          image-name: ${{ matrix.deploy-image.image }}
           library-names: ${{ matrix.libraries.names }}
-          prefix-path: /opt/robotFarm
-          volumes: |
-            ${{ runner.temp }}/artifact:/tmp/artifact:ro
-          pre-check: |
-            set -euo pipefail
-            tar --zstd -C /opt -xf /tmp/artifact/robotFarm-*.tar.zst
 
 
-  aggregate-find-package:
-    name: aggregate-find-package
+  aggregate-test-find-package:
+    name: aggregate-test-find-package
     if: always()
-    needs: [find-package]
+    needs: [test-find-package]
     runs-on: ubuntu-latest
     steps:
       - name: self-checkout
         id: self-checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: true
 
@@ -316,4 +138,4 @@ jobs:
         id: aggregate
         uses: ./external/infraCommons/.github/actions/matrix-aggregate
         with:
-          result: ${{ needs.find-package.result }}
+          result: ${{ needs.test-find-package.result }}
