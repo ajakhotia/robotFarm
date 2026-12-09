@@ -44,7 +44,7 @@ jobs:
       # A long-lived builder keeps ccache between runs.
       - name: setup-builder
         id: setup-builder
-        run: docker buildx inspect robotfarm || docker buildx create --name robotfarm --driver docker-container
+        run: docker buildx inspect robotfarm || docker buildx create --name robotfarm --driver docker-container --buildkitd-config docker/buildkitd.toml
 
       - name: docker-metadata
         id: docker-metadata

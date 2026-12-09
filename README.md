@@ -70,7 +70,7 @@ the one recipe CI runs. It reads the build cache CI publishes, so an unchanged i
 rather than rebuilt; that needs a `docker-container` builder:
 
 ```shell
-docker buildx create --name robotfarm --driver docker-container --use
+docker buildx create --name robotfarm --driver docker-container --buildkitd-config docker/buildkitd.toml --use
 PLATFORMS=linux/amd64 docker buildx bake ubuntu-26-04-deploy --load
 ```
 

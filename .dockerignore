@@ -17,4 +17,5 @@
 **/__pycache__
 *build*/
 docker-bake.hcl
+docker/buildkitd.toml
 tools/
