@@ -47,8 +47,8 @@
     },
     {
       "group": "GzCommonExternalProject",
-      "ubuntu:24.04": "libassimp-dev libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev",
-      "ubuntu:26.04": "libassimp-dev libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev"
+      "ubuntu:24.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev",
+      "ubuntu:26.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev"
     },
     {
       "group": "GzFuelToolsExternalProject",
@@ -67,8 +67,8 @@
     },
     {
       "group": "GzMathExternalProject",
-      "ubuntu:24.04": "pybind11-dev python3-dev ruby-dev swig",
-      "ubuntu:26.04": "pybind11-dev python3-dev ruby-dev swig"
+      "ubuntu:24.04": "pybind11-dev python3-dev ruby-dev",
+      "ubuntu:26.04": "pybind11-dev python3-dev ruby-dev"
     },
     {
       "group": "GzMsgsExternalProject",
@@ -107,13 +107,18 @@
     },
     {
       "group": "OgreExternalProject",
-      "ubuntu:24.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev swig zlib1g-dev",
-      "ubuntu:26.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev swig zlib1g-dev"
+      "ubuntu:24.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev",
+      "ubuntu:26.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev"
     },
     {
       "group": "OnnxRuntimeExternalProject",
       "ubuntu:24.04": "libcudnn9-dev-cuda-13",
       "ubuntu:26.04": "libcudnn9-dev-cuda-13"
+    },
+    {
+      "group": "Open3DExternalProject",
+      "ubuntu:24.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev",
+      "ubuntu:26.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev"
     },
     {
       "group": "OpenCVExternalProject",

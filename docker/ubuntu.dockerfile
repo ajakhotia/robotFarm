@@ -97,11 +97,11 @@ ENV QEMU_CPU=cortex-a72
 ENV CCACHE_DIR=/var/cache/ccache
 ENV CARGO_HOME=/var/cache/cargo
 
-# Jobs = min(cores, RAM / 4 GiB), computed at run time to keep the host out of the cache key.
+# Jobs = min(cores, RAM / 5 GiB), computed at run time to keep the host out of the cache key.
 RUN --mount=type=bind,target=/tmp/robotFarm-src                                                    \
     --mount=type=cache,target=/var/cache/ccache,id=${CACHE_NAMESPACE}-ccache                       \
     --mount=type=cache,target=/var/cache/cargo,id=${CACHE_NAMESPACE}-cargo                         \
-    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (4 * 1024 * 1024) )) &&          \
+    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&          \
     jobs=$(( memoryJobs < $(nproc) ? memoryJobs : $(nproc) )) &&                                   \
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                             \
     export CMAKE_BUILD_PARALLEL_LEVEL=${jobs} CARGO_BUILD_JOBS=${jobs} &&                          \

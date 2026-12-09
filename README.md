@@ -30,8 +30,8 @@ machine on a team should carry the same stack.
 | Domain | Libraries |
 |---|---|
 | Math and optimization | Eigen, Ceres Solver, SuiteSparse, cuDSS |
-| Vision and graphics | OpenCV (with contrib and CUDA), VTK, OGRE |
-| Machine learning | PyTorch, torchvision, TensorRT, Torch-TensorRT, ONNX Runtime |
+| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, Assimp |
+| Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
 | Simulation | Gazebo (gz-sim and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
 | Messaging and serialization | Protocol Buffers, FlatBuffers, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
 | Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
@@ -164,25 +164,26 @@ subset, dependencies included. The `systemDependencies.txt` a configure writes i
 
 ## 🐍 Python wheels
 
-Every Python binding robotFarm builds also lands as a wheel in
-`${INSTALL_TREE}/share/robotFarm/wheels`:
+Every library with a Python counterpart also lands as a wheel in
+`${INSTALL_TREE}/share/robotFarm/wheels`, built against the libraries in the prefix:
 
-| Wheel | Built from |
+| Wheels | Built from |
 |---|---|
-| `opencv-python` | OpenCV's `cv2` module |
-| `torch` | PyTorch, with CUDA, cuDNN and NCCL |
-| `torchvision` | torchvision, with its CUDA kernels |
-| `tensorrt` | NVIDIA's TensorRT binding, from the TensorRT archive robotFarm installs |
-| `torch-tensorrt` | Torch-TensorRT's Python frontend |
-| `onnxruntime` | Microsoft's prebuilt `onnxruntime-gpu`; its source is unavailable |
+| `torch`, `torchvision`, `triton` | PyTorch and torchvision with CUDA, cuDNN and NCCL; Triton prebuilt, at the release PyTorch pins |
+| `tensorrt`, `torch-tensorrt`, `onnxruntime`, `onnx` | TensorRT's binding, Torch-TensorRT's frontend, Microsoft's prebuilt `onnxruntime-gpu`, ONNX |
+| `opencv-python`, `vtk`, `open3d`, `ogre-python` | OpenCV's `cv2`, VTK, Open3D (without its GUI), OGRE |
+| `gz-math9`, `gz-msgs12`, `gz-transport15`, `gz-sim10`, `sdformat16` | the Gazebo bindings |
+| `protobuf`, `flatbuffers`, `pycapnp`, `eclipse-zenoh` | the runtimes matching protoc, flatc, capnp and zenoh-c |
 
 Each wheel carries the name PyPI packages depend on and the upstream version with the local label
-`+robotfarm` (`2.15.0+robotfarm`). Install with the directory's `constraints.txt`, which keeps
-pip from preferring a newer PyPI release:
+`+robotfarm` (`2.15.0+robotfarm`); `opencv-python-headless` and the contrib names alias
+`opencv-python`, and `onnxruntime-gpu` aliases `onnxruntime`. Installed with the directory's `constraints.txt`, any package that depends on one
+of these, directly or through its own dependencies, gets robotFarm's build instead of a PyPI wheel
+carrying a second copy of the library:
 
 ```shell
 WHEELS=/opt/robotFarm/share/robotFarm/wheels
-pip install --find-links ${WHEELS} --constraint ${WHEELS}/constraints.txt torch torchvision ultralytics
+pip install --find-links ${WHEELS} --constraint ${WHEELS}/constraints.txt torch ultralytics open3d
 ```
 
 or declare it as a uv flat index, which uv consults before PyPI:
@@ -194,6 +195,8 @@ url = "/opt/robotFarm/share/robotFarm/wheels"
 format = "flat"
 ```
 
+CI checks this with [tools/checkWheelConflicts.py](tools/checkWheelConflicts.py), which resolves
+representative consumers and fails on any wheel bundling or exporting a library of the prefix.
 The wheels link against the prefix and the NVIDIA apt packages rather than bundling them, so they
 suit the machine or image they were built for, and one interpreter:
-`-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`).
+`-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`), which every project's bindings build for.

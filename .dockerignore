@@ -14,5 +14,7 @@
 **/CMakeUserPresets.json
 **/LICENSE
 **/README.md
+**/__pycache__
 *build*/
 docker-bake.hcl
+tools/

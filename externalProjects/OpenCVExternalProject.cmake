@@ -53,20 +53,33 @@ if(NOT ROBOT_FARM_SKIP_OpenCVContribExternalProject)
     -DCUDA_FAST_MATH:BOOL=ON)
 endif()
 
+# PyPI publishes cv2 under four names; the other three alias this one, so none pulls a second cv2.
+set(OPENCV_WHEEL_ALIASES opencv-python-headless opencv-contrib-python opencv-contrib-python-headless)
+set(OPENCV_WHEEL_VERSION ${OPENCV_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
+set(OPENCV_ALIAS_COMMANDS "")
+foreach(OPENCV_WHEEL_ALIAS IN LISTS OPENCV_WHEEL_ALIASES)
+  list(APPEND OPENCV_ALIAS_COMMANDS
+    COMMAND ${ROBOT_FARM_PACK}
+      --name ${OPENCV_WHEEL_ALIAS}
+      --version ${OPENCV_WHEEL_VERSION}
+      --requires opencv-python==${OPENCV_WHEEL_VERSION}
+      --pure)
+endforeach()
+
 # The patch, proposed upstream, accepts CMake's special CUDA architecture values (all, native).
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
   URL "https://github.com/opencv/opencv/archive/refs/tags/${OPENCV_VERSION}.tar.gz"
   PATCH opencv.patch
-  INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
-    COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack
+  INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
+    COMMAND ${ROBOT_FARM_PACK}
       --name opencv-python
-      --version ${OPENCV_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
+      --version ${OPENCV_WHEEL_VERSION}
       --requires numpy>=2
       --prefix ${CMAKE_INSTALL_PREFIX}
-      --outdir <BINARY_DIR>/dist
       cv2
+    ${OPENCV_ALIAS_COMMANDS}
   DEPENDS
     CeresSolverExternalProject
     Eigen3ExternalProject

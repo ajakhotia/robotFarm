@@ -95,8 +95,10 @@ target "images" {
     "type=registry,ref=${cache_repository(base_image, stage)}:${platform_tag(split(",", PLATFORMS))},mode=max,image-manifest=true,oci-mediatypes=true"
   ] : []
 
-  # Links the packages to the repository; GHCR reads the annotation.
-  annotations = ["index,manifest:org.opencontainers.image.source=${repository_url}"]
+  # Links the packages to the repository; GHCR reads the annotation, from the index when there is one.
+  annotations = [
+    "${length(split(",", PLATFORMS)) > 1 ? "index,manifest" : "manifest"}:org.opencontainers.image.source=${repository_url}"
+  ]
   labels = {
     "org.opencontainers.image.source" = repository_url
   }

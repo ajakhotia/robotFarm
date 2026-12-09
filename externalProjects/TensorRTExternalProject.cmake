@@ -13,11 +13,10 @@ robot_farm_add_project(TensorRTExternalProject
   URL "https://developer.download.nvidia.com/compute/machine-learning/tensorrt/${TENSORRT_RELEASE}/tars/TensorRT-Enterprise-${TENSORRT_VERSION}-Linux-${CMAKE_SYSTEM_PROCESSOR}-cuda-13.4-Release-external.tar.zst"
   URL_HASH SHA256=${TENSORRT_ARCHIVE_HASH_${CMAKE_SYSTEM_PROCESSOR}}
   CONFIGURE_COMMAND ""
-  BUILD_COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} adopt
+  BUILD_COMMAND ${ROBOT_FARM_ADOPT}
     --name tensorrt
     --version ${TENSORRT_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
     --rpath ${TENSORRT_HOME}/lib
-    --outdir <BINARY_DIR>/dist
     <SOURCE_DIR>/python
   INSTALL_COMMAND ${CMAKE_COMMAND} -E copy_directory <SOURCE_DIR> ${TENSORRT_HOME}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${TENSORRT_HOME}/python)

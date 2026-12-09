@@ -9,6 +9,27 @@ set(ROBOT_FARM_WHEELHOUSE ${CMAKE_INSTALL_PREFIX}/share/robotFarm/wheels)
 set(ROBOT_FARM_WHEEL_LABEL robotfarm)
 set(ROBOT_FARM_WHEELHOUSE_TOOL ${CMAKE_CURRENT_LIST_DIR}/wheelhouse.py)
 
+# Commands of a WHEEL recipe: the project's own install, and the wheelhouse verbs writing to dist.
+set(ROBOT_FARM_INSTALL ${CMAKE_COMMAND} --build <BINARY_DIR> --target install)
+set(ROBOT_FARM_PACK ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack --outdir <BINARY_DIR>/dist)
+set(ROBOT_FARM_ADOPT ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} adopt --outdir <BINARY_DIR>/dist)
+# Builds the wheel of a Python source tree into <BINARY_DIR>/upstream, for ROBOT_FARM_ADOPT. The
+# venv's bin leads PATH, where backends such as maturin look for their tools.
+set(ROBOT_FARM_BUILD_WHEEL ${CMAKE_COMMAND} -E env
+  --modify PATH=path_list_prepend:${ROBOT_FARM_PYTHON_VENV}/bin
+  ${ROBOT_FARM_PYTHON} -m build --wheel --no-isolation --skip-dependency-check
+  --outdir <BINARY_DIR>/upstream)
+
+# Every project finds this interpreter and the venv's pybind11, so each binding is built for the
+# wheels' Python; the interpreter under the names FindPython3, FindPython and FindPythonInterp read.
+set(Python3_EXECUTABLE ${ROBOT_FARM_PYTHON})
+set(Python_EXECUTABLE ${ROBOT_FARM_PYTHON})
+set(PYTHON_EXECUTABLE ${ROBOT_FARM_PYTHON})
+# pybind11[global] installs its CMake package at a path free of the Python version.
+set(pybind11_DIR ${ROBOT_FARM_PYTHON_VENV}/share/cmake/pybind11)
+# The venv's SWIG, which tracks new Python releases faster than the distributions' packages.
+set(SWIG_EXECUTABLE ${ROBOT_FARM_PYTHON_VENV}/bin/swig)
+
 # CMAKE_CUDA_ARCHITECTURES as PyTorch and its extensions read TORCH_CUDA_ARCH_LIST ("7.5 9.0+PTX"),
 # with CMake's special values (all, all-major, native) resolved; a bare architecture embeds PTX.
 set(ROBOT_FARM_TORCH_CUDA_ARCH_LIST ${CMAKE_CUDA_ARCHITECTURES})

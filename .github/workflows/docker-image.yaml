@@ -130,6 +130,62 @@ jobs:
           library-names: ${{ steps.package-names.outputs.names }}
 
 
+  test-python-wheels:
+    name: test-python-wheels (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }})
+    needs: build-images
+    runs-on: ${{ matrix.arch.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        deploy-image: ${{ fromJSON(needs.build-images.outputs.deploy-images) }}
+        arch:
+          - name: amd64
+            runner: ubuntu-latest
+          - name: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+
+      - name: setup-login
+        id: setup-login
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Representative consumers must resolve without a second copy of any robotFarm library.
+      - name: check-wheel-conflicts
+        id: check-wheel-conflicts
+        env:
+          IMAGE: ${{ matrix.deploy-image.image }}
+        run: |
+          docker run --rm --volume "${PWD}/tools:/tools:ro" "${IMAGE}" \
+            python3.14 /tools/checkWheelConflicts.py ultralytics open3d onnx
+
+
+  aggregate-test-python-wheels:
+    name: aggregate-test-python-wheels
+    if: always()
+    needs: [test-python-wheels]
+    runs-on: ubuntu-latest
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: aggregate
+        id: aggregate
+        uses: ./external/infraCommons/.github/actions/matrix-aggregate
+        with:
+          result: ${{ needs.test-python-wheels.result }}
+
+
   aggregate-test-find-package:
     name: aggregate-test-find-package
     if: always()

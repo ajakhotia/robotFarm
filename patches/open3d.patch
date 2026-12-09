@@ -1,0 +1,35 @@
+--- a/3rdparty/find_dependencies.cmake
++++ b/3rdparty/find_dependencies.cmake
+@@ -2082,6 +2082,7 @@
+     # used by utility::ProgressBar. Bundled TBB (mkl/tbb.cmake) is newer.
+     if(USE_SYSTEM_TBB)
+         open3d_find_package_3rdparty_library(3rdparty_tbb
++            PUBLIC
+             PACKAGE TBB
+             VERSION 2021.4.0
+             TARGETS TBB::tbb
+--- a/cpp/open3d/core/kernel/NonZeroCUDA.cu
++++ b/cpp/open3d/core/kernel/NonZeroCUDA.cu
+@@ -10,6 +10,7 @@
+ #include <thrust/execution_policy.h>
+ #include <thrust/for_each.h>
+ #include <thrust/iterator/zip_iterator.h>
++#include <thrust/tuple.h>
+ 
+ #include "open3d/core/CUDAUtils.h"
+ #include "open3d/core/Indexer.h"
+--- a/cmake/Open3DShowAndAbortOnWarning.cmake
++++ b/cmake/Open3DShowAndAbortOnWarning.cmake
+@@ -58,6 +58,12 @@
+         set(CUDA_FLAGS "")
+     endif()
+ 
++    if(NOT DEVELOPER_BUILD)
++        string(REGEX REPLACE "--Werror [^ ]+" "" CUDA_FLAGS "${CUDA_FLAGS}")
++        string(REPLACE "-Werror," "" CUDA_FLAGS "${CUDA_FLAGS}")
++        list(APPEND DISABLE_GNU_CLANG_INTEL_WARNINGS -Wno-error)
++    endif()
++
+     target_compile_options(${target} PRIVATE
+         $<$<COMPILE_LANG_AND_ID:C,MSVC>:/W4 /WX ${DISABLE_MSVC_WARNINGS}>
+         $<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang,Intel>:-Wall -Wextra -Werror ${DISABLE_GNU_CLANG_INTEL_WARNINGS}>

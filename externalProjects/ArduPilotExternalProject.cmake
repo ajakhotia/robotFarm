@@ -12,7 +12,6 @@ robot_farm_add_project(ArduPilotExternalProject
   GIT_REPOSITORY "https://github.com/ArduPilot/ardupilot.git"
   GIT_TAG "Copter-4.7.3"
   GIT_SHALLOW TRUE
-  GIT_SUBMODULES_RECURSE TRUE
   BUILD_IN_SOURCE ON
   CONFIGURE_COMMAND ${CMAKE_COMMAND} -E env
       CC=${CMAKE_C_COMPILER}
