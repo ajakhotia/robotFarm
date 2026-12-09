@@ -1,7 +1,18 @@
+set(GZ_MSGS_VERSION 12.0.2)
+
 robot_farm_add_project(GzMsgsExternalProject
-  URL "https://github.com/gazebosim/gz-msgs/archive/refs/tags/gz-msgs12_12.0.2.tar.gz"
+  WHEEL
+  URL "https://github.com/gazebosim/gz-msgs/archive/refs/tags/gz-msgs12_${GZ_MSGS_VERSION}.tar.gz"
+  INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
+    COMMAND ${ROBOT_FARM_PACK}
+      --name gz-msgs12
+      --version ${GZ_MSGS_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
+      --requires protobuf
+      --root ${CMAKE_INSTALL_PREFIX}/lib/python
+      gz/msgs*
   DEPENDS
     GzCmakeExternalProject
     GzMathExternalProject
     GzToolsExternalProject
-    ProtobufExternalProject)
+    ProtobufExternalProject
+    ProtobufPythonExternalProject)

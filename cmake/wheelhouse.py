@@ -1,12 +1,12 @@
 """Fills robotFarm's wheelhouse, the flat directory of wheels pip and uv install from.
 
-pack:    builds a wheel from import packages installed under a prefix, for bindings whose
-         project installs a module instead of producing a wheel.
-rename:  renames the wheels of a directory to another distribution name and version, for
-         projects whose wheel name or version cannot be configured.
+pack:    builds a wheel from installed import packages and modules (glob patterns under a
+         directory), for bindings whose project installs them instead of producing a wheel. With
+         no patterns it builds an empty wheel, which aliases a distribution through --requires.
 adopt:   takes the wheel of a distribution that suits this interpreter from a directory of
-         prebuilt wheels and republishes it under robotFarm's name and version, optionally adding
-         a directory to the RPATH of its shared objects, for vendors that ship only wheels.
+         wheels, prebuilt or built from source, and republishes it under robotFarm's name and
+         version. It can drop bundled copies of libraries robotFarm installs and add the prefix
+         to the RPATH of the shared objects, so they load robotFarm's copies instead.
 publish: copies a directory of wheels into the wheelhouse and installs them into the running
          interpreter, so later wheels can build against them. The wheelhouse's constraints.txt
          pins every distribution to its robotFarm version, since pip otherwise prefers a newer
@@ -26,17 +26,37 @@ import packaging.tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 
 
-def pack(name, version, requirements, prefix, packages, outdir):
+def site_packages(prefix, directory):
     python = f"python{sys.version_info.major}.{sys.version_info.minor}"
-    site_packages = pathlib.Path(prefix, "lib", python, "site-packages")
+    return pathlib.Path(prefix, "lib", python, directory)
+
+
+def add_rpath(tree, rpath):
+    patchelf = pathlib.Path(sys.prefix, "bin", "patchelf")
+    for shared_object in tree.rglob("*.so*"):
+        subprocess.run([patchelf, "--add-rpath", rpath, shared_object], check=True)
+
+
+def pack(name, version, requirements, root, patterns, pure, rpath, outdir):
     interpreter = f"cp{sys.version_info.major}{sys.version_info.minor}"
     platform = sysconfig.get_platform().replace("-", "_").replace(".", "_")
+    tag = "py3-none-any" if pure else f"{interpreter}-{interpreter}{sys.abiflags}-{platform}"
     distribution = name.replace("-", "_")
 
     with tempfile.TemporaryDirectory() as staging:
-        for package in packages:
-            shutil.copytree(site_packages / package, pathlib.Path(staging, package),
-                            ignore=shutil.ignore_patterns("__pycache__"))
+        for pattern in patterns:
+            matches = sorted(root.glob(pattern))
+            if not matches:
+                sys.exit(f"{pattern} matches nothing under {root}.")
+            for path in matches:
+                target = pathlib.Path(staging, path.relative_to(root))
+                if path.is_dir():
+                    shutil.copytree(path, target, ignore=shutil.ignore_patterns("__pycache__"))
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, target)
+        if rpath:
+            add_rpath(pathlib.Path(staging), rpath)
 
         dist_info = pathlib.Path(staging, f"{distribution}-{version}.dist-info")
         dist_info.mkdir()
@@ -46,18 +66,25 @@ def pack(name, version, requirements, prefix, packages, outdir):
         (dist_info / "WHEEL").write_text(
             "Wheel-Version: 1.0\n"
             "Generator: robotFarm\n"
-            "Root-Is-Purelib: false\n"
-            f"Tag: {interpreter}-{interpreter}{sys.abiflags}-{platform}\n")
+            f"Root-Is-Purelib: {str(pure).lower()}\n"
+            f"Tag: {tag}\n")
 
         pathlib.Path(outdir).mkdir(parents=True, exist_ok=True)
         subprocess.run([sys.executable, "-m", "wheel", "pack", "--dest-dir", outdir, staging],
                        check=True)
 
 
-def rewrite(wheel, outdir, name, version, rpath=None):
+def adopt(name, version, rpath, exclude, upstream, source, outdir):
+    supported = set(packaging.tags.sys_tags())
+    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
+              if parse_wheel_filename(wheel.name)[0] == canonicalize_name(upstream)
+              and supported & parse_wheel_filename(wheel.name)[3]]
+    if len(wheels) != 1:
+        sys.exit(f"Expected one {upstream} wheel for this interpreter in {source}, found {wheels}.")
+
     distribution = name.replace("-", "_")
     with tempfile.TemporaryDirectory() as staging:
-        subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheel],
+        subprocess.run([sys.executable, "-m", "wheel", "unpack", "--dest", staging, wheels[0]],
                        check=True)
         tree = next(pathlib.Path(staging).iterdir())
         dist_info = next(tree.glob("*.dist-info"))
@@ -68,29 +95,14 @@ def rewrite(wheel, outdir, name, version, rpath=None):
                  for line in lines]
         metadata.write_text("".join(lines))
         dist_info.rename(tree / f"{distribution}-{version}.dist-info")
+        for pattern in exclude:
+            for bundled in tree.rglob(pattern):
+                bundled.unlink()
         if rpath:
-            patchelf = pathlib.Path(sys.prefix, "bin", "patchelf")
-            for shared_object in tree.rglob("*.so*"):
-                subprocess.run([patchelf, "--add-rpath", rpath, shared_object], check=True)
+            add_rpath(tree, rpath)
         pathlib.Path(outdir).mkdir(parents=True, exist_ok=True)
         subprocess.run([sys.executable, "-m", "wheel", "pack", "--dest-dir", outdir, tree],
                        check=True)
-
-
-def rename(name, version, dist):
-    for wheel in sorted(dist.glob("*.whl")):
-        rewrite(wheel, dist, name, version)
-        wheel.unlink()
-
-
-def adopt(name, version, rpath, upstream, source, outdir):
-    supported = set(packaging.tags.sys_tags())
-    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
-              if parse_wheel_filename(wheel.name)[0] == canonicalize_name(upstream)
-              and supported & parse_wheel_filename(wheel.name)[3]]
-    if len(wheels) != 1:
-        sys.exit(f"Expected one {upstream} wheel for this interpreter in {source}, found {wheels}.")
-    rewrite(wheels[0], outdir, name, version, rpath)
 
 
 def publish(wheelhouse, dist):
@@ -120,14 +132,16 @@ def main():
     pack_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
     pack_parser.add_argument("--version", required=True)
     pack_parser.add_argument("--requires", action="append", default=[], help="A requirement.")
-    pack_parser.add_argument("--prefix", required=True, help="Install prefix of the packages.")
+    pack_root = pack_parser.add_mutually_exclusive_group()
+    pack_root.add_argument("--prefix", type=pathlib.Path,
+                           help="Install prefix whose site-packages holds the packages.")
+    pack_root.add_argument("--root", type=pathlib.Path, help="Directory holding the packages.")
+    pack_parser.add_argument("--site-directory", default="site-packages",
+                             help="Name of --prefix's site directory, such as dist-packages.")
+    pack_parser.add_argument("--pure", action="store_true", help="Pure Python, for any platform.")
+    pack_parser.add_argument("--rpath", help="Directory to add to the RPATH.")
     pack_parser.add_argument("--outdir", required=True)
-    pack_parser.add_argument("packages", nargs="+", help="Import package directories.")
-
-    rename_parser = verbs.add_parser("rename")
-    rename_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
-    rename_parser.add_argument("--version", required=True)
-    rename_parser.add_argument("dist", type=pathlib.Path, help="Directory of built wheels.")
+    pack_parser.add_argument("patterns", nargs="*", help="Packages and modules, as glob patterns.")
 
     adopt_parser = verbs.add_parser("adopt")
     adopt_parser.add_argument("--name", required=True, help="Distribution name, as on PyPI.")
@@ -135,6 +149,8 @@ def main():
     adopt_parser.add_argument("--upstream-name", help="Distribution name of the prebuilt wheel, "
                               "when it differs from --name.")
     adopt_parser.add_argument("--rpath", help="Directory to add to the RPATH.")
+    adopt_parser.add_argument("--exclude", action="append", default=[],
+                              help="Glob of bundled files to drop, such as libOpen3D.so*.")
     adopt_parser.add_argument("--outdir", required=True, type=pathlib.Path)
     adopt_parser.add_argument("source", type=pathlib.Path, help="Directory of prebuilt wheels.")
 
@@ -144,12 +160,15 @@ def main():
 
     arguments = parser.parse_args()
     if arguments.verb == "pack":
-        pack(arguments.name, arguments.version, arguments.requires, arguments.prefix,
-             arguments.packages, arguments.outdir)
-    elif arguments.verb == "rename":
-        rename(arguments.name, arguments.version, arguments.dist)
+        if arguments.patterns and not (arguments.root or arguments.prefix):
+            parser.error("pack needs --root or --prefix to find its patterns.")
+        root = arguments.root
+        if arguments.prefix:
+            root = site_packages(arguments.prefix, arguments.site_directory)
+        pack(arguments.name, arguments.version, arguments.requires, root, arguments.patterns,
+             arguments.pure, arguments.rpath, arguments.outdir)
     elif arguments.verb == "adopt":
-        adopt(arguments.name, arguments.version, arguments.rpath,
+        adopt(arguments.name, arguments.version, arguments.rpath, arguments.exclude,
               arguments.upstream_name or arguments.name, arguments.source, arguments.outdir)
     else:
         publish(arguments.wheelhouse, arguments.dist)

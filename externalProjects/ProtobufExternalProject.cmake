@@ -4,4 +4,4 @@ robot_farm_add_project(ProtobufExternalProject
     AbseilExternalProject
   CMAKE_ARGS
     -Dprotobuf_LOCAL_DEPENDENCIES_ONLY:BOOL=ON
-    -Dprotobuf_BUILD_TESTS:BOOL=$<BOOL:${BUILD_TESTING}>)
+    -Dprotobuf_BUILD_TESTS:BOOL=${BUILD_TESTING})

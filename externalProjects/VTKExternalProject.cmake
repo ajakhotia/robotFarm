@@ -1,5 +1,15 @@
+set(VTK_VERSION 9.6.2)
+
 robot_farm_add_project(VTKExternalProject
-  URL "https://github.com/Kitware/VTK/archive/refs/tags/v9.6.2.tar.gz"
+  WHEEL
+  URL "https://github.com/Kitware/VTK/archive/refs/tags/v${VTK_VERSION}.tar.gz"
+  INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
+    COMMAND ${ROBOT_FARM_PACK}
+      --name vtk
+      --version ${VTK_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
+      --prefix ${CMAKE_INSTALL_PREFIX}
+      --rpath ${CMAKE_INSTALL_PREFIX}/lib
+      vtkmodules vtk.py
   DEPENDS
     BoostExternalProject
   CMAKE_ARGS

@@ -24,8 +24,10 @@ include(ExternalProject)
 ##   provides.
 ## @param WHEEL The project builds Python wheels into <BINARY_DIR>/dist with ROBOT_FARM_PYTHON;
 ##   once it installs, they are published to the wheelhouse (see robotFarmPython.cmake).
+##
+## Every project builds after the build venv, whose interpreter it is configured to find.
 ## @param PATCH A file under patches/, applied only to the default pin.
-## @param DEPENDS Projects that build first; their recipes are included here.
+## @param DEPENDS Projects that build first; the recipe of each one not yet declared is included.
 ## @param CMAKE_ARGS Follows the forwarded cache arguments.
 ##
 ## DEPENDS and CMAKE_ARGS take every argument up to the next keyword of this function, so they
@@ -49,12 +51,14 @@ function(robot_farm_add_project RFAP_NAME)
     "${SINGLE_VALUE_ARGUMENTS}"
     "${MULTI_VALUE_ARGUMENTS}")
 
-  if(RFAP_PARAM_WHEEL)
+  if(NOT RFAP_NAME STREQUAL PythonBuildVenvExternalProject)
     list(APPEND RFAP_PARAM_DEPENDS PythonBuildVenvExternalProject)
   endif()
 
   foreach(RFAP_DEPENDENCY IN LISTS RFAP_PARAM_DEPENDS)
-    include(${ROBOT_FARM_PROJECT_DIR}/${RFAP_DEPENDENCY}.cmake)
+    if(NOT TARGET ${RFAP_DEPENDENCY})
+      include(${ROBOT_FARM_PROJECT_DIR}/${RFAP_DEPENDENCY}.cmake)
+    endif()
   endforeach()
 
   string(REGEX REPLACE "ExternalProject$" "" RFAP_SHORT_NAME ${RFAP_NAME})
@@ -86,8 +90,18 @@ function(robot_farm_add_project RFAP_NAME)
       list(PREPEND RFAP_SOURCE GIT_REPOSITORY ${RFAP_PARAM_GIT_REPOSITORY})
     endif()
 
+    # ExternalProject fetches submodules once; the patch step fetches them under retries instead.
+    if(RFAP_PARAM_GIT_REPOSITORY)
+      list(APPEND RFAP_PATCH
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/retry.cmake --
+          git submodule update --init --recursive)
+    endif()
     if(RFAP_PARAM_PATCH AND "${${RFAP_PIN_ENTRY}}" STREQUAL "${RFAP_DEFAULT_PIN}")
-      set(RFAP_PATCH PATCH_COMMAND patch -p1 -i ${ROBOT_FARM_PATCH_DIR}/${RFAP_PARAM_PATCH})
+      list(APPEND RFAP_PATCH COMMAND patch -p1 -i ${ROBOT_FARM_PATCH_DIR}/${RFAP_PARAM_PATCH})
+    endif()
+    if(RFAP_PATCH)
+      list(POP_FRONT RFAP_PATCH)
+      list(PREPEND RFAP_PATCH PATCH_COMMAND)
     endif()
   endif()
 
@@ -101,6 +115,9 @@ function(robot_farm_add_project RFAP_NAME)
       DOWNLOAD_NO_PROGRESS ON
       LIST_SEPARATOR ${ROBOT_FARM_LIST_SEPARATOR})
 
+    if(RFAP_PARAM_GIT_REPOSITORY)
+      list(APPEND RFAP_ARGUMENTS GIT_SUBMODULES "")
+    endif()
     if(DEFINED RFAP_PARAM_UNPARSED_ARGUMENTS)
       list(APPEND RFAP_ARGUMENTS "${RFAP_PARAM_UNPARSED_ARGUMENTS}")
     endif()
