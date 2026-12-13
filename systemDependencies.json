@@ -117,8 +117,8 @@
     },
     {
       "group": "Open3DExternalProject",
-      "ubuntu:24.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev",
-      "ubuntu:26.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev"
+      "ubuntu:24.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev",
+      "ubuntu:26.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev"
     },
     {
       "group": "OpenCVExternalProject",
