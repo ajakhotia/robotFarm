@@ -92,8 +92,9 @@ FROM base AS build
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 
-# OpenBLAS's CPU probe hits SIGILL on QEMU's default arm64 model; native hosts ignore this.
-ENV QEMU_CPU=cortex-a72
+# A named server core for emulated arm64: OpenBLAS's CPU probe hits SIGILL on QEMU's default
+# model and CUPTI on cortex-a72. Native hosts ignore this.
+ENV QEMU_CPU=neoverse-n1
 ENV CCACHE_DIR=/var/cache/ccache
 ENV CARGO_HOME=/var/cache/cargo
 
