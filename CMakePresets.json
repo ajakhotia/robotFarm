@@ -1,66 +1,26 @@
 {
     "version": 6,
-    "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 27,
-        "patch": 0
-    },
     "configurePresets": [
-        {
-            "name": "base",
-            "hidden": true,
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "BUILD_TESTING": false,
-                "CMAKE_INSTALL_PREFIX": "/opt/robotFarm",
-                "ROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB": false
-            }
-        },
         {
             "name": "shared",
             "hidden": true,
-            "cacheVariables": { "BUILD_SHARED_LIBS": true }
-        },
-        {
-            "name": "static",
-            "hidden": true,
-            "cacheVariables": { "BUILD_SHARED_LIBS": false }
-        },
-        {
-            "name": "clang",
-            "hidden": true,
-            "toolchainFile": "${sourceDir}/external/infraCommons/cmake/toolchains/linux-clang.cmake"
-        },
-        {
-            "name": "gnu",
-            "hidden": true,
-            "toolchainFile": "${sourceDir}/external/infraCommons/cmake/toolchains/linux-gnu.cmake"
-        },
-
-        {
-            "name": "clang-shared",
-            "displayName": "Clang Shared (CI)",
-            "description": "CI preset: default Clang toolchain, shared libraries",
-            "inherits": ["base", "shared", "clang"]
-        },
-        {
-            "name": "clang-static",
-            "displayName": "Clang Static (CI)",
-            "description": "CI preset: default Clang toolchain, static libraries",
-            "inherits": ["base", "static", "clang"]
+            "generator": "Ninja",
+            "cacheVariables": {
+                "BUILD_SHARED_LIBS": true,
+                "CMAKE_INSTALL_PREFIX": "/opt/robotFarm"
+            }
         },
         {
             "name": "gnu-shared",
-            "displayName": "GNU Shared (CI)",
-            "description": "CI preset: default GNU toolchain, shared libraries",
-            "inherits": ["base", "shared", "gnu"]
+            "displayName": "GNU, shared libraries",
+            "inherits": "shared",
+            "toolchainFile": "${sourceDir}/external/infraCommons/cmake/toolchains/linux-gnu.cmake"
         },
         {
-            "name": "gnu-static",
-            "displayName": "GNU Static (CI)",
-            "description": "CI preset: default GNU toolchain, static libraries",
-            "inherits": ["base", "static", "gnu"]
+            "name": "clang-shared",
+            "displayName": "Clang, shared libraries",
+            "inherits": "shared",
+            "toolchainFile": "${sourceDir}/external/infraCommons/cmake/toolchains/linux-clang.cmake"
         }
     ]
 }

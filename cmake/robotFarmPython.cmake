@@ -9,42 +9,35 @@ set(ROBOT_FARM_WHEELHOUSE ${CMAKE_INSTALL_PREFIX}/share/robotFarm/wheels)
 set(ROBOT_FARM_WHEEL_LABEL robotfarm)
 set(ROBOT_FARM_WHEELHOUSE_TOOL ${CMAKE_CURRENT_LIST_DIR}/wheelhouse.py)
 
-## Resolves CMAKE_CUDA_ARCHITECTURES to the list of architectures it stands for, so projects
-## that inspect the list can take CMake's special values (all, all-major, native).
-##
-## Usage:
-##   robot_farm_cuda_architectures(OUTPUT_VARIABLE <variable> [TORCH_STYLE])
-##
-## @param TORCH_STYLE Spell the list the way PyTorch and its extensions read
-##   TORCH_CUDA_ARCH_LIST ("7.5 8.0 12.0a") instead of as a CMake list.
-function(robot_farm_cuda_architectures)
-  set(OPTIONS_ARGUMENTS TORCH_STYLE)
-  set(SINGLE_VALUE_ARGUMENTS OUTPUT_VARIABLE)
-  set(MULTI_VALUE_ARGUMENTS "")
+# Commands of a WHEEL recipe: the project's own install, and the wheelhouse verbs writing to dist.
+set(ROBOT_FARM_INSTALL ${CMAKE_COMMAND} --build <BINARY_DIR> --target install)
+set(ROBOT_FARM_PACK ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack --outdir <BINARY_DIR>/dist)
+set(ROBOT_FARM_ADOPT ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} adopt --outdir <BINARY_DIR>/dist)
+# Builds the wheel of a Python source tree into <BINARY_DIR>/upstream, for ROBOT_FARM_ADOPT. The
+# venv's bin leads PATH, where backends such as maturin look for their tools.
+set(ROBOT_FARM_BUILD_WHEEL ${CMAKE_COMMAND} -E env
+  --modify PATH=path_list_prepend:${ROBOT_FARM_PYTHON_VENV}/bin
+  ${ROBOT_FARM_PYTHON} -m build --wheel --no-isolation --skip-dependency-check
+  --outdir <BINARY_DIR>/upstream)
 
-  cmake_parse_arguments("RFCA_PARAM"
-    "${OPTIONS_ARGUMENTS}"
-    "${SINGLE_VALUE_ARGUMENTS}"
-    "${MULTI_VALUE_ARGUMENTS}"
-    ${ARGN})
+# Every project finds this interpreter and the venv's pybind11, so each binding is built for the
+# wheels' Python; the interpreter under the names FindPython3, FindPython and FindPythonInterp read.
+set(Python3_EXECUTABLE ${ROBOT_FARM_PYTHON})
+set(Python_EXECUTABLE ${ROBOT_FARM_PYTHON})
+set(PYTHON_EXECUTABLE ${ROBOT_FARM_PYTHON})
+# pybind11[global] installs its CMake package at a path free of the Python version.
+set(pybind11_DIR ${ROBOT_FARM_PYTHON_VENV}/share/cmake/pybind11)
+# The venv's SWIG, which tracks new Python releases faster than the distributions' packages.
+set(SWIG_EXECUTABLE ${ROBOT_FARM_PYTHON_VENV}/bin/swig)
 
-  if(NOT RFCA_PARAM_OUTPUT_VARIABLE)
-    message(FATAL_ERROR "robot_farm_cuda_architectures: OUTPUT_VARIABLE is required.")
-  endif()
-
-  set(RFCA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES})
-  if(RFCA_ARCHITECTURES MATCHES "^(all|all-major|native)$")
-    string(TOUPPER "${RFCA_ARCHITECTURES}" RFCA_SPECIAL_VALUE)
-    string(REPLACE "-" "_" RFCA_SPECIAL_VALUE "${RFCA_SPECIAL_VALUE}")
-    set(RFCA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES_${RFCA_SPECIAL_VALUE}})
-  endif()
-
-  # CMake's bare architecture embeds SASS and PTX, which PyTorch spells +PTX.
-  if(RFCA_PARAM_TORCH_STYLE)
-    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "^([0-9]+)([0-9])([a-z]?)-real$" "\\1.\\2\\3")
-    list(TRANSFORM RFCA_ARCHITECTURES REPLACE "^([0-9]+)([0-9])([a-z]?)(-virtual)?$" "\\1.\\2\\3+PTX")
-    list(JOIN RFCA_ARCHITECTURES " " RFCA_ARCHITECTURES)
-  endif()
-
-  set(${RFCA_PARAM_OUTPUT_VARIABLE} "${RFCA_ARCHITECTURES}" PARENT_SCOPE)
-endfunction()
+# CMAKE_CUDA_ARCHITECTURES as PyTorch and its extensions read TORCH_CUDA_ARCH_LIST ("7.5 9.0+PTX"),
+# with CMake's special values (all, all-major, native) resolved; a bare architecture embeds PTX.
+set(ROBOT_FARM_TORCH_CUDA_ARCH_LIST ${CMAKE_CUDA_ARCHITECTURES})
+if(ROBOT_FARM_TORCH_CUDA_ARCH_LIST MATCHES "^(all|all-major|native)$")
+  string(TOUPPER "${ROBOT_FARM_TORCH_CUDA_ARCH_LIST}" ROBOT_FARM_CUDA_SPECIAL_VALUE)
+  string(REPLACE "-" "_" ROBOT_FARM_CUDA_SPECIAL_VALUE "${ROBOT_FARM_CUDA_SPECIAL_VALUE}")
+  set(ROBOT_FARM_TORCH_CUDA_ARCH_LIST ${CMAKE_CUDA_ARCHITECTURES_${ROBOT_FARM_CUDA_SPECIAL_VALUE}})
+endif()
+list(TRANSFORM ROBOT_FARM_TORCH_CUDA_ARCH_LIST REPLACE "^([0-9]+)([0-9])([a-z]?)-real$" "\\1.\\2\\3")
+list(TRANSFORM ROBOT_FARM_TORCH_CUDA_ARCH_LIST REPLACE "^([0-9]+)([0-9])([a-z]?)(-virtual)?$" "\\1.\\2\\3+PTX")
+list(JOIN ROBOT_FARM_TORCH_CUDA_ARCH_LIST " " ROBOT_FARM_TORCH_CUDA_ARCH_LIST)
