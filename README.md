@@ -33,7 +33,7 @@ machine on a team should carry the same stack.
 | Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, Assimp |
 | Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
 | Simulation | Gazebo (gz-sim and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
-| Messaging and serialization | Protocol Buffers, FlatBuffers, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
+| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
 | Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
 
 Each recipe in [externalProjects/](externalProjects) is one project; its file name is the name

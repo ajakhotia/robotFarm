@@ -9,4 +9,5 @@ robot_farm_add_project(ArduPilotGazeboExternalProject
     GzCommonExternalProject
     GzRenderingExternalProject
     GzSimExternalProject
-    OpenCVExternalProject)
+    OpenCVExternalProject
+    RapidJSONExternalProject)

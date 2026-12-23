@@ -5,6 +5,8 @@
 robot_farm_add_project(OgreNextExternalProject
   SHARED_ONLY
   URL "https://github.com/OGRECave/ogre-next/archive/fce90a5c8c2ae33815c7d6acf841344726364c50.tar.gz"
+  DEPENDS
+    RapidJSONExternalProject
   CMAKE_ARGS
     -DOGRE_USE_NEW_PROJECT_NAME:BOOL=ON
     -DOGRE_BUILD_COMPONENT_HLMS_PBS:BOOL=ON

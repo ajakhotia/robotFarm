@@ -17,8 +17,8 @@
     },
     {
       "group": "ArduPilotGazeboExternalProject",
-      "ubuntu:24.04": "libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev rapidjson-dev",
-      "ubuntu:26.04": "libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev rapidjson-dev"
+      "ubuntu:24.04": "libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev",
+      "ubuntu:26.04": "libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev"
     },
     {
       "group": "BoostExternalProject",
@@ -112,8 +112,8 @@
     },
     {
       "group": "OgreNextExternalProject",
-      "ubuntu:24.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev rapidjson-dev zlib1g-dev",
-      "ubuntu:26.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev rapidjson-dev zlib1g-dev"
+      "ubuntu:24.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev",
+      "ubuntu:26.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev"
     },
     {
       "group": "OnnxRuntimeExternalProject",
