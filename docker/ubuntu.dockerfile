@@ -3,14 +3,15 @@
 # Builds these stages, starting from a stock Ubuntu image:
 #
 #   OS_IMAGE (ubuntu:24.04 or ubuntu:26.04)
-#      │
-#      └── base                                OS packages and compiler toolchains
-#            ├── throw-away-deploy ┄┄───┐      compiles all robotFarm libraries and wheels
-#            │                          ┊
-#            └── deploy ◄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘      /opt/robotFarm ready to consume
+#   │
+#   ▼
+#   base                                       OS packages and compiler toolchains
+#   ├── throw-away-deploy ┄┄┄┄┄┄┄┄┄┄┄┄┄┐       compiles all robotFarm libraries and wheels
+#   ▼                                  ┊ /opt/robotFarm
+#   deploy ◄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘       /opt/robotFarm ready to consume
 #
-#   ───  the stage on the right starts from the one on the left
-#   ┄┄┄  /opt/robotFarm is copied into the stage at the arrow
+#   ───►  FROM inheritance
+#   ┄┄┄►  COPY --from
 #
 # docker-bake.hcl sets OS_IMAGE and names the resulting images.
 

@@ -2,8 +2,9 @@ name: docker-image
 
 # Bake owns images, tags, platforms and layer caches.
 #
-# platforms -> base, deploy (native self-hosted architectures) -> assemble-base, assemble-deploy
-#                                                              -> test-find-package, test-python-wheels
+# platforms -> base (native self-hosted) ─┬-> assemble-base
+#                                         └-> deploy (reuses base cache) ─┬-> assemble-deploy
+#                                                                         └-> test-images -> test-find-package, test-python-wheels
 
 on:
   push:
@@ -239,7 +240,7 @@ jobs:
         id: checkout-permissions
         run: bash scripts/normalize_repo_permissions.sh
 
-      # Push repository@digest only. assemble-deploy publishes Bake's tags after checks pass.
+      # Push repository@digest only. assemble-deploy publishes Bake's tags after all native builds.
       - name: deploy
         id: deploy
         run: |
@@ -424,7 +425,7 @@ jobs:
 
 
   assemble-deploy:
-    needs: [deploy, test-find-package, test-python-wheels]
+    needs: [deploy]
     runs-on: ubuntu-latest
 
     steps:
