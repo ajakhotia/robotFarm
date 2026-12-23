@@ -1,64 +1,81 @@
 # syntax=docker/dockerfile:1.7
+#
+# Builds these stages, starting from a stock Ubuntu image:
+#
+#   OS_IMAGE (ubuntu:24.04 or ubuntu:26.04)
+#      │
+#      └── base                                OS packages and compiler toolchains
+#            ├── throw-away-deploy ┄┄───┐      compiles all robotFarm libraries and wheels
+#            │                          ┊
+#            └── deploy ◄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘      /opt/robotFarm ready to consume
+#
+#   ───  the stage on the right starts from the one on the left
+#   ┄┄┄  /opt/robotFarm is copied into the stage at the arrow
+#
+# docker-bake.hcl sets OS_IMAGE and names the resulting images.
 
-ARG BASE_IMAGE=ubuntu:26.04
-ARG BASE_DIGEST=
+ARG OS_IMAGE=ubuntu:26.04
 
-FROM ${BASE_IMAGE}${BASE_DIGEST:+@}${BASE_DIGEST} AS base
 
-ARG BASE_IMAGE
+# base: OS packages and compiler toolchains.
+FROM ${OS_IMAGE} AS base
+
+ARG OS_IMAGE
 ARG TARGETARCH
-ENV CACHE_NAMESPACE=robotfarm-${BASE_IMAGE}-${TARGETARCH}
+ENV CACHE_ID=robotFarm-${OS_IMAGE}-${TARGETARCH}
 ENV DEBIAN_FRONTEND=noninteractive
-
-# nvcc installs outside the default PATH.
 ENV PATH=/usr/local/cuda/bin:${PATH}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Drop docs and non-English locales; harden apt against flaky proxies and mirrors.
-RUN printf '%s\n'                                                                                  \
-      'path-exclude /usr/share/doc/*'                                                              \
-      'path-exclude /usr/share/man/*'                                                              \
-      'path-include /usr/share/locale/locale.alias'                                                \
-      'path-include /usr/share/locale/en*/*'                                                       \
-      'path-exclude /usr/share/locale/*'                                                           \
-      'path-exclude /usr/share/info/*'                                                             \
-      > /etc/dpkg/dpkg.cfg.d/01_nodoc &&                                                           \
-    printf '%s\n'                                                                                  \
-      'Acquire::http::Pipeline-Depth 0;'                                                           \
-      'Acquire::https::Pipeline-Depth 0;'                                                          \
-      'Acquire::http::No-Cache true;'                                                              \
-      'Acquire::https::No-Cache true;'                                                             \
-      'Acquire::BrokenProxy true;'                                                                 \
-      'Acquire::Retries "5";'                                                                      \
-      'Acquire::http::Timeout "30";'                                                               \
-      'Acquire::https::Timeout "30";'                                                              \
-      > /etc/apt/apt.conf.d/90robotfarm
+# Leave documentation and unused locales out of installed packages.
+COPY <<'CONF' /etc/dpkg/dpkg.cfg.d/01_nodoc
+path-exclude /usr/share/doc/*
+path-exclude /usr/share/man/*
+path-exclude /usr/share/info/*
+path-exclude /usr/share/locale/*
+path-include /usr/share/locale/locale.alias
+path-include /usr/share/locale/en*/*
+CONF
 
-# Python 3.14 comes from deadsnakes on ubuntu 24.04.
-RUN --mount=type=cache,target=/var/cache/apt,id=${CACHE_NAMESPACE}-apt-cache,sharing=locked                             \
-    --mount=type=cache,target=/var/lib/apt/lists,id=${CACHE_NAMESPACE}-apt-lists,sharing=locked                         \
-    --mount=type=bind,src=external/infraCommons/tools/apt/addAptSources.sh,dst=/tmp/tools/addAptSources.sh,ro           \
-    apt-get update &&                                                                                                   \
-    apt-get full-upgrade -y --no-install-recommends &&                                                                  \
-    apt-get install -y --no-install-recommends                                                                          \
-      ca-certificates curl gnupg jq software-properties-common &&                                          \
-    bash /tmp/tools/addAptSources.sh -y &&                                                                              \
-    if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then                                              \
-      bash /tmp/tools/addAptSources.sh -y deadsnakes;                                                                   \
-    fi
+# Retry failed downloads, and avoid the proxy caching that causes hash mismatches.
+COPY <<'CONF' /etc/apt/apt.conf.d/90reliable-downloads
+Acquire::Retries "5";
+Acquire::http::Timeout "30";
+Acquire::https::Timeout "30";
+Acquire::http::Pipeline-Depth 0;
+Acquire::https::Pipeline-Depth 0;
+Acquire::http::No-Cache true;
+Acquire::https::No-Cache true;
+Acquire::BrokenProxy true;
+CONF
 
-RUN --mount=type=cache,target=/var/cache/apt,id=${CACHE_NAMESPACE}-apt-cache,sharing=locked                             \
-    --mount=type=cache,target=/var/lib/apt/lists,id=${CACHE_NAMESPACE}-apt-lists,sharing=locked                         \
-    --mount=type=bind,src=external/infraCommons/tools/extractDependencies.sh,dst=/tmp/tools/extractDependencies.sh,ro   \
-    --mount=type=bind,src=systemDependencies.json,dst=/tmp/systemDependencies.json,ro                                   \
-    apt-get update &&                                                                                                   \
-    apt-get full-upgrade -y --no-install-recommends &&                                                                  \
-    apt-get install -y --no-install-recommends                                                                          \
-      $(sh /tmp/tools/extractDependencies.sh "$(jq -r '.groups[].group' /tmp/systemDependencies.json)"                  \
-                                             /tmp/systemDependencies.json)
+# Upgrade the OS and add the vendor apt sources robotFarm needs (Python 3.14 comes from deadsnakes on 24.04).
+RUN --mount=type=cache,target=/var/cache/apt,id=${CACHE_ID}-apt-packages,sharing=locked                                           \
+    --mount=type=cache,target=/var/lib/apt/lists,id=${CACHE_ID}-apt-lists,sharing=locked                                          \
+    --mount=type=bind,source=external/infraCommons/tools/apt/addAptSources.sh,target=/tmp/robotFarm-src/external/infraCommons/tools/apt/addAptSources.sh,ro \
+    apt-get update &&                                                                                                             \
+    apt-get full-upgrade -y --no-install-recommends &&                                                                            \
+    apt-get install -y --no-install-recommends ca-certificates curl gnupg jq software-properties-common &&                        \
+    bash /tmp/robotFarm-src/external/infraCommons/tools/apt/addAptSources.sh -y &&                                                \
+    if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then                                                        \
+      bash /tmp/robotFarm-src/external/infraCommons/tools/apt/addAptSources.sh -y deadsnakes;                                     \
+    fi &&                                                                                                                         \
+    apt-get autoremove -y --no-install-recommends
 
-# ubuntu 24.04's libcurl 8.5 mishandles GitHub's HTTP/2 early hints as an auth prompt.
+# Install the OS packages listed in systemDependencies.json.
+RUN --mount=type=cache,target=/var/cache/apt,id=${CACHE_ID}-apt-packages,sharing=locked                                                       \
+    --mount=type=cache,target=/var/lib/apt/lists,id=${CACHE_ID}-apt-lists,sharing=locked                                                      \
+    --mount=type=bind,source=external/infraCommons/tools/extractDependencies.sh,target=/tmp/robotFarm-src/external/infraCommons/tools/extractDependencies.sh,ro \
+    --mount=type=bind,source=systemDependencies.json,target=/tmp/robotFarm-src/systemDependencies.json,ro                                     \
+    apt-get update &&                                                                                                                         \
+    apt-get full-upgrade -y --no-install-recommends &&                                                                                        \
+    apt-get install -y --no-install-recommends                                                                                                \
+      $(sh /tmp/robotFarm-src/external/infraCommons/tools/extractDependencies.sh                                                              \
+          "$(jq -r '.groups[].group' /tmp/robotFarm-src/systemDependencies.json)"                                                             \
+          /tmp/robotFarm-src/systemDependencies.json)
+
+# Ubuntu 24.04's libcurl 8.5 mishandles GitHub's HTTP/2 early hints as an authentication prompt.
 RUN if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then                         \
       git config --system http.version HTTP/1.1;                                                   \
     fi
@@ -75,9 +92,9 @@ RUN llvm=$(ls /usr/bin | grep -E '^clang-[0-9]+$' | sort -V | tail -n 1 | cut -d
       --slave /usr/bin/clang++ clang++ /usr/bin/clang++-${llvm}                                    \
       --slave /usr/bin/flang flang /usr/bin/flang-${llvm}
 
-# zenoh needs a newer rust than ubuntu 24.04's 1.75, so that release installs a versioned one.
+# Zenoh needs a newer Rust than Ubuntu 24.04's 1.75, so that release installs a versioned one.
 RUN rust=$(ls /usr/bin | grep -E '^rustc-1\.[0-9]+$' | sort -V | tail -n 1 | cut -d- -f2 || true) && \
-    if [ -n "${rust}" ]; then                                                                      \
+    if [[ -n "${rust}" ]]; then                                                                    \
       update-alternatives --install /usr/bin/rustc rustc /usr/bin/rustc-${rust} 100 &&             \
       update-alternatives --install /usr/bin/cargo cargo /usr/bin/cargo-${rust} 100;               \
     fi
@@ -87,41 +104,52 @@ RUN ln -s /usr/lib/llvm-22/lib/clang/22/include/omp.h                           
           /usr/lib/llvm-21/lib/clang/21/include/omp.h
 
 
-FROM base AS build
+# throw-away-deploy: compiles robotFarm into /opt/robotFarm so source and build trees never reach deploy.
+FROM base AS throw-away-deploy
 
+ARG TARGETARCH
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
-
-# A named server core for emulated arm64: OpenBLAS's CPU probe hits SIGILL on QEMU's default
-# model and CUPTI on cortex-a72. Native hosts ignore this.
 ENV QEMU_CPU=neoverse-n1
+ENV CCACHE_ID=robotFarm-ccache-${TARGETARCH}
+ENV CARGO_ID=robotFarm-cargo-${TARGETARCH}
 ENV CCACHE_DIR=/var/cache/ccache
 ENV CARGO_HOME=/var/cache/cargo
 
-# Jobs = min(cores, RAM / 5 GiB), computed at run time to keep the host out of the cache key.
-RUN --mount=type=bind,target=/tmp/robotFarm-src                                                    \
-    --mount=type=cache,target=/var/cache/ccache,id=${CACHE_NAMESPACE}-ccache                       \
-    --mount=type=cache,target=/var/cache/cargo,id=${CACHE_NAMESPACE}-cargo                         \
-    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&          \
-    jobs=$(( memoryJobs < $(nproc) ? memoryJobs : $(nproc) )) &&                                   \
-    jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                             \
-    export CMAKE_BUILD_PARALLEL_LEVEL=${jobs} CARGO_BUILD_JOBS=${jobs} &&                          \
-    export JOBS=${jobs} MAX_JOBS=${jobs} &&                                                        \
-    ccache --set-config=max_size=150G &&                                                           \
-    ccache --zero-stats &&                                                                         \
-    cmake -S /tmp/robotFarm-src                                                                    \
-          -B /tmp/robotFarm-build                                                                  \
-          --preset gnu-shared                                                                      \
-          ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                   \
-          ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                 \
-          ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                \
-          ${CUDA_ARCHITECTURES:+-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}} &&               \
-    cmake --build /tmp/robotFarm-build --parallel 1 &&                                             \
-    ccache --show-stats &&                                                                         \
+# Parallel jobs = min(cores, floor(RAM / 5 GiB)), computed at run time to keep host RAM/cores out of the cache key.
+RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
+    --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
+    --mount=type=bind,source=systemDependencies.json,target=/tmp/robotFarm-src/systemDependencies.json,ro                           \
+    --mount=type=bind,source=cmake,target=/tmp/robotFarm-src/cmake,ro                                                               \
+    --mount=type=bind,source=externalProjects,target=/tmp/robotFarm-src/externalProjects,ro                                         \
+    --mount=type=bind,source=patches,target=/tmp/robotFarm-src/patches,ro                                                           \
+    --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
+    --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
+    --mount=type=cache,target=/var/cache/ccache,id=${CCACHE_ID}                                                                     \
+    --mount=type=cache,target=/var/cache/cargo,id=${CARGO_ID}                                                                       \
+    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&                                           \
+    cores=$(nproc) &&                                                                                                               \
+    jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
+    jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \
+    export CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" &&                                                       \
+    export JOBS="${jobs}" MAX_JOBS="${jobs}" &&                                                                                     \
+    ccache --set-config=max_size=50G &&                                                                                             \
+    ccache --zero-stats &&                                                                                                          \
+    cmake -S /tmp/robotFarm-src                                                                                                     \
+          -B /tmp/robotFarm-build                                                                                                   \
+          --preset gnu-shared                                                                                                       \
+          ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                    \
+          ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                  \
+          ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                 \
+          ${CUDA_ARCHITECTURES:+-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}} &&                                                \
+    cmake --build /tmp/robotFarm-build --parallel 1 &&                                                                              \
+    ccache --show-stats &&                                                                                                          \
     rm -rf /tmp/robotFarm-build
 
 
+# deploy: /opt/robotFarm installed onto base, ready for downstream consumers.
 FROM base AS deploy
 
-COPY --from=build /opt/robotFarm /opt/robotFarm
 ENV CMAKE_PREFIX_PATH=/opt/robotFarm
+
+COPY --from=throw-away-deploy /opt/robotFarm /opt/robotFarm

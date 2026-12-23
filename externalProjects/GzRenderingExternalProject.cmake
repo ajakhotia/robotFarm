@@ -8,6 +8,7 @@ robot_farm_add_project(GzRenderingExternalProject
     GzMathExternalProject
     GzPluginExternalProject
     GzUtilsExternalProject
+    OgreNextExternalProject
   CMAKE_ARGS
     -DSKIP_ogre:BOOL=ON
     -DSKIP_optix:BOOL=ON)

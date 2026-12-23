@@ -9,7 +9,11 @@ project(robotFarm VERSION 0.1.0.0 LANGUAGES C CXX CUDA Fortran)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Global flag to build shared libraries [Default: OFF]")
 set(BUILD_TESTING OFF CACHE BOOL "Global flag used by CTest [Default: OFF]")
+# Single-config generators predefine an empty CMAKE_BUILD_TYPE in project(), so fill it when blank.
 set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Cmake build type [Default: Release]")
+if("${CMAKE_BUILD_TYPE}" STREQUAL "")
+  set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Cmake build type [Default: Release]" FORCE)
+endif()
 
 # Carries list values through ExternalProject_Add (paired with LIST_SEPARATOR).
 set(ROBOT_FARM_LIST_SEPARATOR "|")

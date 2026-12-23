@@ -1,5 +1,10 @@
 name: docker-image
 
+# Bake owns images, tags, platforms and layer caches.
+#
+# platforms -> base, deploy (native self-hosted architectures) -> assemble-base, assemble-deploy
+#                                                              -> test-find-package, test-python-wheels
+
 on:
   push:
     branches:
@@ -7,20 +12,62 @@ on:
     tags:
       - 'v*'
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-    branches:
-      - main
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
+defaults:
+  run:
+    shell: bash
+
+# One in-flight run per branch; release tags never cancel.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: docker-image-${{ github.head_ref || (startsWith(github.ref, 'refs/tags/') && github.ref || github.ref_name) }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  build-images:
-    runs-on: self-hosted
-    timeout-minutes: 8640
+  platforms:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+
     outputs:
-      deploy-images: ${{ steps.deploy-images.outputs.json }}
+      architectures: ${{ steps.platforms.outputs.architectures }}
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2
+
+      - name: platforms
+        id: platforms
+        run: |
+          docker buildx bake --print base deploy > bake.json
+          architectures=$(jq -ce '
+            [.target[].platforms[]] | unique
+            | if length > 0 and all(.[]; . == "linux/amd64" or . == "linux/arm64")
+              then map(split("/")[1]) else error("Unsupported native platforms") end' bake.json)
+          echo "architectures=${architectures}" >> "${GITHUB_OUTPUT}"
+
+
+  base:
+    name: base (linux-${{ matrix.arch }})
+    needs: [platforms]
+    runs-on: [self-hosted, Linux, "${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}"]
+    timeout-minutes: 360
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.platforms.outputs.architectures) }}
 
     steps:
       - name: self-checkout
@@ -37,61 +84,235 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: setup-qemu
-        id: setup-qemu
-        uses: docker/setup-qemu-action@v4
-
-      # A long-lived builder keeps ccache between runs.
-      - name: setup-builder
-        id: setup-builder
-        run: docker buildx inspect robotfarm || docker buildx create --name robotfarm --driver docker-container --buildkitd-config docker/buildkitd.toml
-
-      - name: docker-metadata
-        id: docker-metadata
-        uses: docker/metadata-action@v6
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
         with:
-          tags: |
-            type=sha,format=long
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+          driver-opts: image=moby/buildkit:v0.35.2
 
-      - name: bake
-        id: bake
-        uses: docker/bake-action@v7
-        env:
-          TAGS: ${{ join(fromJSON(steps.docker-metadata.outputs.json).tags, ',') }}
-          PUSH_CACHE: true
-        with:
-          source: .
-          builder: robotfarm
-          push: true
+      - name: checkout-permissions
+        id: checkout-permissions
+        run: bash scripts/normalize_repo_permissions.sh
 
-      - name: deploy-images
-        id: deploy-images
-        env:
-          METADATA: ${{ steps.bake.outputs.metadata }}
+      - name: base
+        id: base
         run: |
-          jq -c '[to_entries[] | select(.key | endswith("-deploy")) | {
-                    target: .key,
-                    image: ((.value."image.name" | split(",")[0] | sub(":[^:/]+$"; ""))
-                            + "@" + .value."containerimage.digest")
-                  }]' <<< "${METADATA}" | sed 's/^/json=/' >> "${GITHUB_OUTPUT}"
+          test '${{ runner.arch }}' = '${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}'
+          df -h
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print base > bake.json
+          mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
+            | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake base                                \
+            "${nameOverrides[@]}"                                                                   \
+            --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
+            --metadata-file metadata-linux-${{ matrix.arch }}.json
+
+      - name: upload-digests
+        id: upload-digests
+        uses: actions/upload-artifact@v7
+        with:
+          name: base-linux-${{ matrix.arch }}
+          path: metadata-linux-${{ matrix.arch }}.json
+          if-no-files-found: error
+          retention-days: 1
 
 
-  test-find-package:
-    name: test-find-package (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }}, ${{ matrix.package-set }})
-    needs: build-images
-    runs-on: ${{ matrix.arch.runner }}
+  assemble-base:
+    needs: [base]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+
+      - name: setup-login
+        id: setup-login
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2
+
+      - name: download-digests
+        id: download-digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: base-linux-*
+          merge-multiple: true
+
+      - name: assemble-base
+        id: assemble-base
+        run: |
+          docker buildx bake --print base > bake.json
+          while IFS= read -r target; do
+            mapfile -t tagArgs < <(jq -r --arg target "${target}"                                   \
+              '.target[$target].tags[] | "--tag", .' bake.json)
+            repository=$(jq -r --arg target "${target}"                                             \
+              '.target[$target].tags[0] | split(":")[0]' bake.json)
+            digests=()
+            mapfile -t architectures < <(jq -r --arg target "${target}"                             \
+              '.target[$target].platforms[] | split("/")[1]' bake.json)
+            for arch in "${architectures[@]}"; do
+              digest=$(jq -er --arg target "${target}"                                              \
+                '.[$target]["containerimage.digest"]' "metadata-linux-${arch}.json")
+              digests+=("${repository}@${digest}")
+            done
+            docker buildx imagetools create "${tagArgs[@]}" "${digests[@]}"
+          done < <(jq -r '.target | keys[]' bake.json)
+
+
+  deploy:
+    name: deploy (linux-${{ matrix.arch }})
+    needs: [platforms, base]
+    runs-on: [self-hosted, Linux, "${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}"]
+    timeout-minutes: 2880
+
     strategy:
       fail-fast: false
       matrix:
-        deploy-image: ${{ fromJSON(needs.build-images.outputs.deploy-images) }}
-        arch:
-          - name: amd64
-            runner: ubuntu-latest
-          - name: arm64
-            runner: ubuntu-24.04-arm
+        arch: ${{ fromJSON(needs.platforms.outputs.architectures) }}
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: setup-login
+        id: setup-login
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2
+
+      - name: cache-ccache
+        id: cache-ccache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ccache-linux-${{ matrix.arch }}
+          key: ccache-linux-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-${{ matrix.arch }}-
+
+      - name: cache-cargo
+        id: cache-cargo
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/cargo-linux-${{ matrix.arch }}
+          key: cargo-linux-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: |
+            cargo-linux-${{ matrix.arch }}-
+
+      # The cache mount ids match CCACHE_ID and CARGO_ID in docker/ubuntu.dockerfile.
+      - name: inject-caches
+        id: inject-caches
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          cache-map: |
+            {
+              "${{ runner.temp }}/ccache-linux-${{ matrix.arch }}": {
+                "target": "/var/cache/ccache",
+                "id": "robotFarm-ccache-${{ matrix.arch }}"
+              },
+              "${{ runner.temp }}/cargo-linux-${{ matrix.arch }}": {
+                "target": "/var/cache/cargo",
+                "id": "robotFarm-cargo-${{ matrix.arch }}"
+              }
+            }
+
+      - name: checkout-permissions
+        id: checkout-permissions
+        run: bash scripts/normalize_repo_permissions.sh
+
+      # Push repository@digest only. assemble-deploy publishes Bake's tags after checks pass.
+      - name: deploy
+        id: deploy
+        run: |
+          test '${{ runner.arch }}' = '${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}'
+          df -h
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print deploy > bake.json
+          mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
+            | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake deploy                              \
+            "${nameOverrides[@]}"                                                                   \
+            --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
+            --metadata-file metadata-linux-${{ matrix.arch }}.json
+
+      - name: upload-digests
+        id: upload-digests
+        uses: actions/upload-artifact@v7
+        with:
+          name: deploy-linux-${{ matrix.arch }}
+          path: metadata-linux-${{ matrix.arch }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+
+  test-images:
+    needs: [deploy]
+    runs-on: ubuntu-latest
+
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2
+
+      - name: download-digests
+        id: download-digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: deploy-linux-*
+          merge-multiple: true
+
+      - name: images
+        id: images
+        run: |
+          docker buildx bake --print deploy > bake.json
+          images=$(jq -nc --slurpfile config bake.json '
+            {include: [inputs | input_filename as $file | . as $metadata
+              | $config[0].target | to_entries[]
+              | ($file | ltrimstr("metadata-linux-") | rtrimstr(".json")) as $arch
+              | {arch: $arch,
+                 runner: (if $arch == "amd64" then "ubuntu-latest" else "ubuntu-24.04-arm" end),
+                 target: .key,
+                 image: ((.value.tags[0] | split(":")[0])
+                   + "@" + $metadata[.key]["containerimage.digest"])}]}' metadata-linux-*.json)
+          echo "images=${images}" >> "${GITHUB_OUTPUT}"
+
+
+  test-find-package:
+    name: test-find-package (${{ matrix.target }}, linux-${{ matrix.arch }}, ${{ matrix.package-set }})
+    needs: [test-images]
+    runs-on: ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.test-images.outputs.images).include }}
         # Ceres's FindSuiteSparse clashes with SuiteSparse's configs (ceres-solver#1116).
         package-set: [all-but-ceres, ceres]
 
@@ -113,36 +334,53 @@ jobs:
       # Every CMake package the image installs, named by its config file.
       - name: package-names
         id: package-names
-        env:
-          IMAGE: ${{ matrix.deploy-image.image }}
-          PACKAGE_SET: ${{ matrix.package-set }}
         run: |
-          names=$(docker run --rm "${IMAGE}" find /opt/robotFarm -name '*Config.cmake' -o -name '*-config.cmake' |
-                    sed -E 's|.*/||; s/(-config|Config)\.cmake$//' | sort -u)
-          if [ "${PACKAGE_SET}" = ceres ]; then names=Ceres; else names=$(grep -vx Ceres <<< "${names}"); fi
+          names=$(docker run --rm --init "${{ matrix.image }}"                                      \
+            find /opt/robotFarm -name '*Config.cmake' -o -name '*-config.cmake' |                   \
+            sed -E 's|.*/||; s/(-config|Config)\.cmake$//' | sort -u)
+          if [[ "${{ matrix.package-set }}" == "ceres" ]]; then
+            names="Ceres"
+          else
+            names=$(grep -vx Ceres <<< "${names}")
+          fi
           echo "names=$(paste -sd ';' <<< "${names}")" >> "${GITHUB_OUTPUT}"
 
       - name: find-library
         id: find-library
         uses: ./external/infraCommons/.github/actions/cmake-find-package
         with:
-          image-name: ${{ matrix.deploy-image.image }}
+          image-name: ${{ matrix.image }}
           library-names: ${{ steps.package-names.outputs.names }}
 
 
+  aggregate-test-find-package:
+    name: aggregate-test-find-package
+    if: ${{ always() && !github.event.pull_request.draft }}
+    needs: [test-find-package]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: aggregate
+        id: aggregate
+        uses: ./external/infraCommons/.github/actions/matrix-aggregate
+        with:
+          result: ${{ needs.test-find-package.result }}
+
+
   test-python-wheels:
-    name: test-python-wheels (${{ matrix.deploy-image.target }}, ${{ matrix.arch.name }})
-    needs: build-images
-    runs-on: ${{ matrix.arch.runner }}
+    name: test-python-wheels (${{ matrix.target }}, linux-${{ matrix.arch }})
+    needs: [test-images]
+    runs-on: ${{ matrix.runner }}
+
     strategy:
       fail-fast: false
-      matrix:
-        deploy-image: ${{ fromJSON(needs.build-images.outputs.deploy-images) }}
-        arch:
-          - name: amd64
-            runner: ubuntu-latest
-          - name: arm64
-            runner: ubuntu-24.04-arm
+      matrix: ${{ fromJSON(needs.test-images.outputs.images) }}
 
     steps:
       - name: self-checkout
@@ -160,18 +398,17 @@ jobs:
       # Representative consumers must resolve without a second copy of any robotFarm library.
       - name: check-wheel-conflicts
         id: check-wheel-conflicts
-        env:
-          IMAGE: ${{ matrix.deploy-image.image }}
         run: |
-          docker run --rm --volume "${PWD}/tools:/tools:ro" "${IMAGE}" \
+          docker run --rm --init --volume "${PWD}/tools:/tools:ro" "${{ matrix.image }}"            \
             python3.14 /tools/checkWheelConflicts.py ultralytics open3d onnx
 
 
   aggregate-test-python-wheels:
     name: aggregate-test-python-wheels
-    if: always()
+    if: ${{ always() && !github.event.pull_request.draft }}
     needs: [test-python-wheels]
     runs-on: ubuntu-latest
+
     steps:
       - name: self-checkout
         id: self-checkout
@@ -186,20 +423,52 @@ jobs:
           result: ${{ needs.test-python-wheels.result }}
 
 
-  aggregate-test-find-package:
-    name: aggregate-test-find-package
-    if: always()
-    needs: [test-find-package]
+  assemble-deploy:
+    needs: [deploy, test-find-package, test-python-wheels]
     runs-on: ubuntu-latest
+
     steps:
       - name: self-checkout
         id: self-checkout
         uses: actions/checkout@v7
-        with:
-          submodules: true
 
-      - name: aggregate
-        id: aggregate
-        uses: ./external/infraCommons/.github/actions/matrix-aggregate
+      - name: setup-login
+        id: setup-login
+        uses: docker/login-action@v4
         with:
-          result: ${{ needs.test-find-package.result }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-buildx
+        id: setup-buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2
+
+      - name: download-digests
+        id: download-digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: deploy-linux-*
+          merge-multiple: true
+
+      - name: assemble-deploy
+        id: assemble-deploy
+        run: |
+          docker buildx bake --print deploy > bake.json
+          while IFS= read -r target; do
+            mapfile -t tagArgs < <(jq -r --arg target "${target}"                                   \
+              '.target[$target].tags[] | "--tag", .' bake.json)
+            repository=$(jq -r --arg target "${target}"                                             \
+              '.target[$target].tags[0] | split(":")[0]' bake.json)
+            digests=()
+            mapfile -t architectures < <(jq -r --arg target "${target}"                             \
+              '.target[$target].platforms[] | split("/")[1]' bake.json)
+            for arch in "${architectures[@]}"; do
+              digest=$(jq -er --arg target "${target}"                                              \
+                '.[$target]["containerimage.digest"]' "metadata-linux-${arch}.json")
+              digests+=("${repository}@${digest}")
+            done
+            docker buildx imagetools create "${tagArgs[@]}" "${digests[@]}"
+          done < <(jq -r '.target | keys[]' bake.json)

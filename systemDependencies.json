@@ -82,8 +82,8 @@
     },
     {
       "group": "GzRenderingExternalProject",
-      "ubuntu:24.04": "freeglut3-dev libfreeimage-dev libgl-dev libglew-dev libglu1-mesa-dev libogre-next-dev libvulkan-dev libxi-dev libxmu-dev uuid-dev",
-      "ubuntu:26.04": "freeglut3-dev libfreeimage-dev libgl-dev libglew-dev libglu1-mesa-dev libogre-next-dev libvulkan-dev libxi-dev libxmu-dev uuid-dev"
+      "ubuntu:24.04": "freeglut3-dev libfreeimage-dev libgl-dev libglew-dev libglu1-mesa-dev libvulkan-dev libxi-dev libxmu-dev uuid-dev",
+      "ubuntu:26.04": "freeglut3-dev libfreeimage-dev libgl-dev libglew-dev libglu1-mesa-dev libvulkan-dev libxi-dev libxmu-dev uuid-dev"
     },
     {
       "group": "GzSimExternalProject",
@@ -109,6 +109,11 @@
       "group": "OgreExternalProject",
       "ubuntu:24.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev",
       "ubuntu:26.04": "freeglut3-dev glslang-dev libcppunit-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpng-dev libpoco-dev libpugixml-dev libsdl2-dev libtbb-dev libvulkan-dev libxaw7-dev libxrandr-dev libxt-dev libzzip-dev zlib1g-dev"
+    },
+    {
+      "group": "OgreNextExternalProject",
+      "ubuntu:24.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev rapidjson-dev zlib1g-dev",
+      "ubuntu:26.04": "libcppunit-dev libegl-dev libfreeimage-dev libfreetype-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libpoco-dev libsdl2-dev libshaderc-dev libtbb-dev libvulkan-dev libx11-xcb-dev libxaw7-dev libxcb-randr0-dev libxrandr-dev libxt-dev libzzip-dev rapidjson-dev zlib1g-dev"
     },
     {
       "group": "OnnxRuntimeExternalProject",

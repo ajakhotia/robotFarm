@@ -18,4 +18,5 @@
 *build*/
 docker-bake.hcl
 docker/buildkitd.toml
+scripts/
 tools/

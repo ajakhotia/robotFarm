@@ -30,7 +30,7 @@ machine on a team should carry the same stack.
 | Domain | Libraries |
 |---|---|
 | Math and optimization | Eigen, Ceres Solver, SuiteSparse, cuDSS |
-| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, Assimp |
+| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, Assimp |
 | Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
 | Simulation | Gazebo (gz-sim and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
 | Messaging and serialization | Protocol Buffers, FlatBuffers, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
@@ -50,9 +50,10 @@ CI publishes two multi-arch images per Ubuntu version:
 | `ghcr.io/ajakhotia/robotfarm/<os>/deploy` | robotFarm in `/opt/robotFarm`, with `CMAKE_PREFIX_PATH` set |
 | `ghcr.io/ajakhotia/robotfarm/<os>/base` | the compilers and every system package robotFarm builds against |
 
-`<os>` is `ubuntu-24-04` or `ubuntu-26-04`. Tags are `latest` (main), the release version
-(`3.0.0`, `3.0`) and `sha-<commit>`. The deploy images are built with the `gnu-shared`
-[preset](#presets) for CUDA architectures 75, 89 and 90, with PTX for newer GPUs.
+`<os>` is `ubuntu-24-04` or `ubuntu-26-04`. Tags are `latest` (main), the sanitized branch slug
+(`ajakhotia-docker-bake`) on pull requests and non-default branches, the release version (`3.0.0`,
+`3.0`), and `<commit>`. The deploy images are built with the `gnu-shared` [preset](#presets) for
+CUDA architectures 75, 89 and 90, with PTX for newer GPUs.
 
 ```dockerfile
 FROM ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/deploy:3.0.0
@@ -70,8 +71,8 @@ the one recipe CI runs. It reads the build cache CI publishes, so an unchanged i
 rather than rebuilt; that needs a `docker-container` builder:
 
 ```shell
-docker buildx create --name robotfarm --driver docker-container --buildkitd-config docker/buildkitd.toml --use
-PLATFORMS=linux/amd64 docker buildx bake ubuntu-26-04-deploy --load
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 docker buildx bake --load ubuntu-26-04-deploy
 ```
 
 The header of `docker-bake.hcl` lists every knob. A cold build of everything takes many hours.

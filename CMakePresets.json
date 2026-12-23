@@ -7,6 +7,7 @@
             "generator": "Ninja",
             "cacheVariables": {
                 "BUILD_SHARED_LIBS": true,
+                "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_INSTALL_PREFIX": "/opt/robotFarm"
             }
         },
