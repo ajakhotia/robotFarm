@@ -4,6 +4,8 @@ robot_farm_add_project(OpenSceneGraphExternalProject
   SHARED_ONLY
   URL "https://github.com/openscenegraph/OpenSceneGraph/archive/refs/tags/OpenSceneGraph-3.6.5.tar.gz"
   CMAKE_ARGS
+    # The plugins install one directory below the libraries they load.
+    "-DCMAKE_INSTALL_RPATH:STRING=\$ORIGIN${ROBOT_FARM_LIST_SEPARATOR}\$ORIGIN/.."
     # Upstream installs into lib64 otherwise.
     -DLIB_POSTFIX:STRING=
     -DBUILD_OSG_APPLICATIONS:BOOL=OFF

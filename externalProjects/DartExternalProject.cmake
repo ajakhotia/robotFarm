@@ -23,6 +23,8 @@ robot_farm_add_project(DartExternalProject
     OpenSceneGraphExternalProject
     SpdLogExternalProject
   CMAKE_ARGS
+    # The wheel packs dartpy from the build tree, whose libraries it would otherwise load.
+    -DCMAKE_BUILD_WITH_INSTALL_RPATH:BOOL=ON
     -DDART_BUILD_DARTPY:BOOL=ON
     -DDART_BUILD_EXAMPLES:BOOL=OFF
     -DDART_BUILD_TUTORIALS:BOOL=OFF
