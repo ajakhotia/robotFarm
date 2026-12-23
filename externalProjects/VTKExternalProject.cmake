@@ -12,6 +12,7 @@ robot_farm_add_project(VTKExternalProject
       vtkmodules vtk.py
   DEPENDS
     BoostExternalProject
+    FmtExternalProject
     GdalExternalProject
   CMAKE_ARGS
     # The bundled hdf5 misdetects vasprintf.
@@ -22,6 +23,7 @@ robot_farm_add_project(VTKExternalProject
     -DVTK_MODULE_ENABLE_VTK_InfovisBoostGraphAlgorithms:STRING=YES
     -DVTK_MODULE_ENABLE_VTK_IOFFMPEG:STRING=YES
     -DVTK_MODULE_ENABLE_VTK_IOGDAL:STRING=YES
+    -DVTK_MODULE_USE_EXTERNAL_VTK_fmt:BOOL=ON
     -DVTK_SMP_ENABLE_TBB:BOOL=ON
     -DVTK_SMP_IMPLEMENTATION_TYPE:STRING=TBB
     -DVTK_USE_MPI:BOOL=ON

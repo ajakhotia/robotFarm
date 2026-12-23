@@ -32,8 +32,8 @@
     },
     {
       "group": "DartExternalProject",
-      "ubuntu:24.04": "libbullet-dev libccd-dev libfmt-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev",
-      "ubuntu:26.04": "libbullet-dev libccd-dev libfmt-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev"
+      "ubuntu:24.04": "libbullet-dev libccd-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev",
+      "ubuntu:26.04": "libbullet-dev libccd-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev"
     },
     {
       "group": "FclExternalProject",

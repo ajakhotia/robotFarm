@@ -23,6 +23,7 @@ robot_farm_add_project(Open3DExternalProject
   DEPENDS
     AssimpExternalProject
     Eigen3ExternalProject
+    FmtExternalProject
     MsgpackCxxExternalProject
     VTKExternalProject
   CMAKE_ARGS
@@ -34,6 +35,7 @@ robot_farm_add_project(Open3DExternalProject
     -DUSE_SYSTEM_BLAS:BOOL=ON
     -DUSE_SYSTEM_CURL:BOOL=ON
     -DUSE_SYSTEM_EIGEN3:BOOL=ON
+    -DUSE_SYSTEM_FMT:BOOL=ON
     -DUSE_SYSTEM_JPEG:BOOL=ON
     -DUSE_SYSTEM_JSONCPP:BOOL=ON
     -DUSE_SYSTEM_LIBLZF:BOOL=ON

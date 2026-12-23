@@ -120,7 +120,7 @@ with zero lock-in) alongside Python 3.14 `+robotfarm` wheels:
 | Simulation | Gazebo (`gz-sim` and its libraries), DART, FCL, SDFormat, ArduPilot SITL and its Gazebo plugin |
 | Geospatial | GDAL |
 | Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, msgpack-cxx, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
-| Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
+| Foundations | Abseil, Boost, fmt, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
 
 ## 2. One-Time Setup
 
