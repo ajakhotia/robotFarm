@@ -541,7 +541,7 @@ Every library with Python bindings also installs a wheel under
 | `tensorrt`, `torch-tensorrt`, `onnxruntime`, `onnx` | TensorRT Python bindings, Torch-TensorRT, Microsoft's `onnxruntime-gpu`, ONNX |
 | `opencv-python`, `vtk`, `open3d`, `ogre-python` | OpenCV `cv2`, VTK, headless Open3D, OGRE 14 |
 | `gz-math9`, `gz-msgs12`, `gz-transport15`, `gz-sim10`, `sdformat16` | Gazebo Jetty Python bindings |
-| `dartpy`, `python-fcl` | DART with its OpenSceneGraph viewer, FCL |
+| `dartpy` | DART with its OpenSceneGraph viewer |
 | `GDAL`, `pillow` | GDAL (`osgeo`), Pillow with AVIF through libavif |
 | `protobuf`, `flatbuffers`, `pycapnp`, `eclipse-zenoh` | Bindings matching the `protoc`, `flatc`, `capnp`, and `zenoh-c` in `<install_prefix>` |
 
