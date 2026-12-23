@@ -115,10 +115,11 @@ with zero lock-in) alongside Python 3.14 `+robotfarm` wheels:
 | Domain | Libraries |
 |---|---|
 | Math and optimization | Eigen, Ceres Solver, SuiteSparse, cuDSS |
-| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, Assimp |
+| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, OpenSceneGraph, Assimp, libavif |
 | Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
-| Simulation | Gazebo (`gz-sim` and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
-| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
+| Simulation | Gazebo (`gz-sim` and its libraries), DART, FCL, SDFormat, ArduPilot SITL and its Gazebo plugin |
+| Geospatial | GDAL |
+| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, msgpack-cxx, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
 | Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
 
 ## 2. One-Time Setup
@@ -540,6 +541,8 @@ Every library with Python bindings also installs a wheel under
 | `tensorrt`, `torch-tensorrt`, `onnxruntime`, `onnx` | TensorRT Python bindings, Torch-TensorRT, Microsoft's `onnxruntime-gpu`, ONNX |
 | `opencv-python`, `vtk`, `open3d`, `ogre-python` | OpenCV `cv2`, VTK, headless Open3D, OGRE 14 |
 | `gz-math9`, `gz-msgs12`, `gz-transport15`, `gz-sim10`, `sdformat16` | Gazebo Jetty Python bindings |
+| `dartpy`, `python-fcl` | DART with its OpenSceneGraph viewer, FCL |
+| `GDAL`, `pillow` | GDAL (`osgeo`), Pillow with AVIF through libavif |
 | `protobuf`, `flatbuffers`, `pycapnp`, `eclipse-zenoh` | Bindings matching the `protoc`, `flatc`, `capnp`, and `zenoh-c` in `<install_prefix>` |
 
 Each wheel carries the PyPI distribution name and upstream version with local version label

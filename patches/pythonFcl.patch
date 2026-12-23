@@ -1,0 +1,11 @@
+--- a/setup.py
++++ b/setup.py
+@@ -71,7 +71,7 @@
+                 library_dirs=get_libraries_dir(),
+                 libraries=get_libraries(),
+                 language="c++",
+-                extra_compile_args=["-std=c++11"],
++                extra_compile_args=["-std=c++17"],
+             )
+         ],
+     )

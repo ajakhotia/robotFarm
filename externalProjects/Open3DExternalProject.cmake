@@ -22,6 +22,8 @@ robot_farm_add_project(Open3DExternalProject
       <BINARY_DIR>/lib/python_package/pip_package
   DEPENDS
     AssimpExternalProject
+    Eigen3ExternalProject
+    MsgpackCxxExternalProject
     VTKExternalProject
   CMAKE_ARGS
     -DBUILD_CUDA_MODULE:BOOL=ON

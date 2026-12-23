@@ -83,8 +83,10 @@ robot_farm_add_project(OpenCVExternalProject
   DEPENDS
     CeresSolverExternalProject
     Eigen3ExternalProject
+    GdalExternalProject
     GFlagsExternalProject
     GlogExternalProject
+    LibavifExternalProject
     OgreExternalProject
     OpenCVContribExternalProject
     ProtobufExternalProject

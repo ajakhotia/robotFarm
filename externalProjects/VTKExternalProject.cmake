@@ -12,6 +12,7 @@ robot_farm_add_project(VTKExternalProject
       vtkmodules vtk.py
   DEPENDS
     BoostExternalProject
+    GdalExternalProject
   CMAKE_ARGS
     # The bundled hdf5 misdetects vasprintf.
     -DH5_HAVE_VASPRINTF:BOOL=OFF
