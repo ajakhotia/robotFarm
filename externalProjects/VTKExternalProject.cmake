@@ -1,8 +1,10 @@
 set(VTK_VERSION 9.6.2)
 
+# The patch, taken from VTK's master branch, reads GDAL 3.13's metadata, which is now const.
 robot_farm_add_project(VTKExternalProject
   WHEEL
   URL "https://github.com/Kitware/VTK/archive/refs/tags/v${VTK_VERSION}.tar.gz"
+  PATCH vtk.patch
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
     COMMAND ${ROBOT_FARM_PACK}
       --name vtk
