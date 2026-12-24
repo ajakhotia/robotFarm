@@ -314,26 +314,26 @@ jobs:
         run: |
           docker buildx bake --print deploy > bake.json
           images=$(jq -nc --slurpfile config bake.json '
-            {include: [inputs | input_filename as $file | . as $metadata
+            [inputs | input_filename as $file | . as $metadata
               | $config[0].target | to_entries[]
               | ($file | ltrimstr("metadata-linux-") | rtrimstr(".json")) as $arch
               | {arch: $arch,
                  runner: (if $arch == "amd64" then "ubuntu-latest" else "ubuntu-24.04-arm" end),
                  target: .key,
                  image: ((.value.tags[0] | split(":")[0])
-                   + "@" + $metadata[.key]["containerimage.digest"])}]}' metadata-linux-*.json)
+                   + "@" + $metadata[.key]["containerimage.digest"])}]' metadata-linux-*.json)
           echo "images=${images}" >> "${GITHUB_OUTPUT}"
 
 
   test-find-package:
-    name: test-find-package (${{ matrix.target }}, linux-${{ matrix.arch }}, ${{ matrix.package-set }})
+    name: test-find-package (${{ matrix.image.target }}, linux-${{ matrix.image.arch }}, ${{ matrix.package-set }})
     needs: [test-images]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.image.runner }}
 
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.test-images.outputs.images).include }}
+        image: ${{ fromJSON(needs.test-images.outputs.images) }}
         # Ceres's FindSuiteSparse clashes with SuiteSparse's configs (ceres-solver#1116).
         package-set: [all-but-ceres, ceres]
 
@@ -352,13 +352,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Every CMake package the image installs, named by its config file.
+      # Every CMake package the image installs, named by its config file. A file outside a directory
+      # that starts with its name is a helper find_package cannot reach, not a package.
+      #
+      #   vtk             is found by its upper-case name
+      #   SFML            rejects a find_package without components
+      #   gz-tools2-all   requires a gz-tools2 package that gz-tools does not install
       - name: package-names
         id: package-names
         run: |
-          names=$(docker run --rm --init "${{ matrix.image }}"                                      \
+          names=$(docker run --rm --init "${{ matrix.image.image }}"                                \
             find /opt/robotFarm -name '*Config.cmake' -o -name '*-config.cmake' |                   \
-            sed -E 's|.*/||; s/(-config|Config)\.cmake$//' | sort -u)
+            sed -E 's|/cmake/([^/]+)$|/\1|I' |                                                      \
+            awk -F/ '{name = $NF; sub(/(-config|Config)\.cmake$/, "", name)
+                      if (index(tolower($(NF-1)), tolower(name)) == 1) print name}' |               \
+            sed 's/^vtk$/VTK/' | grep -vxE 'SFML|gz-tools2-all' | sort -u)
           if [[ "${{ matrix.package-set }}" == "ceres" ]]; then
             names="Ceres"
           else
@@ -370,8 +378,13 @@ jobs:
         id: find-library
         uses: ./external/infraCommons/.github/actions/cmake-find-package
         with:
-          image-name: ${{ matrix.image }}
+          image-name: ${{ matrix.image.image }}
           library-names: ${{ steps.package-names.outputs.names }}
+          # Boost.NumPy's package looks for the NumPy of the consumer's Python environment.
+          pre-check: |
+            python3.14 -m venv /tmp/venv
+            /tmp/venv/bin/pip install --quiet --retries 10 numpy
+            export VIRTUAL_ENV=/tmp/venv PATH="/tmp/venv/bin:${PATH}"
 
 
   aggregate-test-find-package:
@@ -395,13 +408,14 @@ jobs:
 
 
   test-python-wheels:
-    name: test-python-wheels (${{ matrix.target }}, linux-${{ matrix.arch }})
+    name: test-python-wheels (${{ matrix.image.target }}, linux-${{ matrix.image.arch }})
     needs: [test-images]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.image.runner }}
 
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.test-images.outputs.images) }}
+      matrix:
+        image: ${{ fromJSON(needs.test-images.outputs.images) }}
 
     steps:
       - name: self-checkout
@@ -420,7 +434,7 @@ jobs:
       - name: check-wheel-conflicts
         id: check-wheel-conflicts
         run: |
-          docker run --rm --init --volume "${PWD}/tools:/tools:ro" "${{ matrix.image }}"            \
+          docker run --rm --init --volume "${PWD}/tools:/tools:ro" "${{ matrix.image.image }}"      \
             python3.14 /tools/checkWheelConflicts.py ultralytics open3d onnx
 
 
