@@ -4,6 +4,7 @@ set(GDAL_VERSION 3.13.4)
 
 robot_farm_add_project(GdalExternalProject
   URL "https://github.com/OSGeo/gdal/releases/download/v${GDAL_VERSION}/gdal-${GDAL_VERSION}.tar.gz"
+  URL_HASH SHA256=5322358853bffd5d62f1123cfffb54197cfef71fb750fc5b5d549ad795f005ca
   DEPENDS
     LibavifExternalProject
   CMAKE_ARGS

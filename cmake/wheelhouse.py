@@ -3,10 +3,10 @@
 pack:    builds a wheel from installed import packages and modules (glob patterns under a
          directory), for bindings whose project installs them instead of producing a wheel. With
          no patterns it builds an empty wheel, which aliases a distribution through --requires.
-adopt:   takes the wheel of a distribution that suits this interpreter from a directory of
-         wheels, prebuilt or built from source, and republishes it under robotFarm's name and
-         version. It can drop bundled copies of libraries robotFarm installs and add the prefix
-         to the RPATH of the shared objects, so they load robotFarm's copies instead.
+adopt:   takes the wheel of a distribution that suits this interpreter, given as a file or in a
+         directory of wheels, prebuilt or built from source, and republishes it under robotFarm's
+         name and version. It can drop bundled copies of libraries robotFarm installs and add the
+         prefix to the RPATH of the shared objects, so they load robotFarm's copies instead.
 publish: copies a directory of wheels into the wheelhouse and installs them into the running
          interpreter, so later wheels can build against them. The wheelhouse's constraints.txt
          pins every distribution to its robotFarm version, since pip otherwise prefers a newer
@@ -76,7 +76,7 @@ def pack(name, version, requirements, root, patterns, pure, rpath, outdir):
 
 def adopt(name, version, rpath, exclude, upstream, source, outdir):
     supported = set(packaging.tags.sys_tags())
-    wheels = [wheel for wheel in sorted(source.glob("*.whl"))
+    wheels = [wheel for wheel in (sorted(source.glob("*.whl")) if source.is_dir() else [source])
               if parse_wheel_filename(wheel.name)[0] == canonicalize_name(upstream)
               and supported & parse_wheel_filename(wheel.name)[3]]
     if len(wheels) != 1:
@@ -152,7 +152,7 @@ def main():
     adopt_parser.add_argument("--exclude", action="append", default=[],
                               help="Glob of bundled files to drop, such as libOpen3D.so*.")
     adopt_parser.add_argument("--outdir", required=True, type=pathlib.Path)
-    adopt_parser.add_argument("source", type=pathlib.Path, help="Directory of prebuilt wheels.")
+    adopt_parser.add_argument("source", type=pathlib.Path, help="A wheel, or a directory of them.")
 
     publish_parser = verbs.add_parser("publish")
     publish_parser.add_argument("wheelhouse", type=pathlib.Path)

@@ -10,6 +10,7 @@ list(JOIN CERES_CUDA_INCLUDE_FLAGS " " CERES_CUDA_INCLUDE_FLAGS)
     spells out the static companion's dependencies, which newer CMake rejects as recursive. ]]
 robot_farm_add_project(CeresSolverExternalProject
   URL "https://github.com/ceres-solver/ceres-solver/archive/5858496d4c74c11df354736fc9493f6fe007f276.tar.gz"
+  URL_HASH SHA256=35d828a3b1486afdd54db6e0463f30d35d08653523d3543200bf8febb454a1da
   PATCH ceresSolver.patch
   DEPENDS
     AbseilExternalProject

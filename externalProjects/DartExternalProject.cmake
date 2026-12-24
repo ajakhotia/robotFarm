@@ -6,6 +6,7 @@ robot_farm_add_project(DartExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/dartsim/dart/archive/refs/tags/v${DART_VERSION}.tar.gz"
+  URL_HASH SHA256=a26910c9cad076854b4da019965351ef9fc1d51a1cbf39af072f586c73572204
   # dartpy is not part of the default target, yet the install expects it.
   BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target all dartpy
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}

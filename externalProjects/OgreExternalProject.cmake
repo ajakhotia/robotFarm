@@ -3,6 +3,7 @@ set(OGRE_VERSION 14.5.2)
 robot_farm_add_project(OgreExternalProject
   WHEEL
   URL "https://github.com/OGRECave/ogre/archive/refs/tags/v${OGRE_VERSION}.tar.gz"
+  URL_HASH SHA256=1949fe62f3e4b8043e82e4dc94f9b0ab412a5bffc9e10d3b1dddc80fe54fe1e3
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
     COMMAND ${ROBOT_FARM_PACK}
       --name ogre-python

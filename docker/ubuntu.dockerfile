@@ -140,6 +140,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     cmake -S /tmp/robotFarm-src                                                                                                     \
           -B /tmp/robotFarm-build                                                                                                   \
           --preset gnu-shared                                                                                                       \
+          -DROBOT_FARM_DOWNLOAD_DIR=/var/cache/robotFarm/downloads                                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                    \
           ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                 \

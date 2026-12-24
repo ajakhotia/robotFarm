@@ -7,6 +7,7 @@ robot_farm_add_project(TorchTensorRTExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/pytorch/TensorRT/archive/refs/tags/v${TORCHTENSORRT_VERSION}.tar.gz"
+  URL_HASH SHA256=0d11b31e24c0d1d0251676af9f43b45e3889ff87a9b85e945e5841365d121c0f
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ${CMAKE_COMMAND} -E env
       BUILD_VERSION=${TORCHTENSORRT_VERSION}+${ROBOT_FARM_WHEEL_LABEL}

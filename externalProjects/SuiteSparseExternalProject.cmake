@@ -2,6 +2,7 @@ string(REPLACE ";" "${ROBOT_FARM_LIST_SEPARATOR}" SUITESPARSE_CUDA_ARCHITECTURES
 
 robot_farm_add_project(SuiteSparseExternalProject
   URL "https://github.com/DrTimothyAldenDavis/SuiteSparse/archive/refs/tags/v7.13.0.tar.gz"
+  URL_HASH SHA256=561c0e2559f9e11d889d9b5fa7340e62aa8a183703292a524d138c36b80d4b50
   CMAKE_ARGS
     -DBUILD_STATIC_LIBS:BOOL=$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>
     -DGRAPHBLAS_BUILD_STATIC_LIBS:BOOL=$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>

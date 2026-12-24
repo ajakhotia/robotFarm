@@ -4,6 +4,7 @@ set(VTK_VERSION 9.6.2)
 robot_farm_add_project(VTKExternalProject
   WHEEL
   URL "https://github.com/Kitware/VTK/archive/refs/tags/v${VTK_VERSION}.tar.gz"
+  URL_HASH SHA256=de5c02499c550aa09052b2d5f3823a8cae54c72ce1b0014afcde2dabd8e390ea
   PATCH vtk.patch
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
     COMMAND ${ROBOT_FARM_PACK}

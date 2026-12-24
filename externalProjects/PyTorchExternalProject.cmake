@@ -9,6 +9,7 @@ robot_farm_add_project(PyTorchExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/pytorch/pytorch/releases/download/v${PYTORCH_VERSION}/torch-${PYTORCH_VERSION}.tar.gz"
+  URL_HASH SHA256=be28591a7cf18387ee1b8668ceb4ca799c5601710ce20d519fb2ca851d312a6d
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ${CMAKE_COMMAND} -E env
       PYTORCH_BUILD_VERSION=${PYTORCH_VERSION}+${ROBOT_FARM_WHEEL_LABEL}

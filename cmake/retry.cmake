@@ -1,5 +1,5 @@
-#[[ Runs the command after "--" until it succeeds, backing off 2, 4, 8, 16 and 32 seconds, so a
-    transient network failure costs a retry instead of the build:
+#[[ Runs the command after "--" until it succeeds, waiting 5, 15, 60, 180 and 600 seconds
+    between tries, so a network failure or a server's rate limit costs a wait instead of the build:
 
       cmake -P retry.cmake -- git submodule update --init --recursive ]]
 set(RETRY_COMMAND "")
@@ -13,7 +13,7 @@ foreach(RETRY_INDEX RANGE ${RETRY_LAST_ARGUMENT})
   endif()
 endforeach()
 
-foreach(RETRY_DELAY 2 4 8 16 32 0)
+foreach(RETRY_DELAY 5 15 60 180 600 0)
   execute_process(COMMAND ${RETRY_COMMAND} RESULT_VARIABLE RETRY_RESULT)
   if(RETRY_RESULT EQUAL 0)
     return()

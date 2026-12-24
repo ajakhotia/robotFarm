@@ -519,6 +519,8 @@ automatically to every external project. Superbuild-specific knobs:
   system `python3.14`.
 - `-DROBOT_FARM_PYTHON_EXECUTABLE=/path/to/python3.14` -> Override the Python interpreter all
   wheel-producing recipes target (defaults to `python3.14`).
+- `-DROBOT_FARM_DOWNLOAD_DIR=<dir>` -> Keep downloaded source archives in `<dir>`, so later builds
+  reuse them (defaults to the build directory).
 - `-DOPENCV_ENABLE_NONFREE=ON` -> Enable OpenCV's patent-encumbered algorithms (check their
   licences before distributing).
 - `-DROBOT_FARM_<NAME>_URL=<url>` (or `_GIT_TAG`) -> Override the upstream source archive or Git ref
