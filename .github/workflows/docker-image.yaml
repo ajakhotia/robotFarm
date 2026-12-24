@@ -195,47 +195,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # One builder, kept between jobs: its volume holds ccache and cargo for every branch. Garbage
+      # collection is off because it would drop them after two idle days.
       - name: setup-buildx
         id: setup-buildx
         uses: docker/setup-buildx-action@v4
         with:
+          name: robotfarm-ci
+          cleanup: false
           driver-opts: image=moby/buildkit:v0.35.2
-
-      - name: cache-ccache
-        id: cache-ccache
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/ccache-linux-${{ matrix.arch }}
-          key: ccache-linux-${{ matrix.arch }}-${{ github.sha }}
-          restore-keys: |
-            ccache-linux-${{ matrix.arch }}-
-
-      - name: cache-cargo
-        id: cache-cargo
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/cargo-linux-${{ matrix.arch }}
-          key: cargo-linux-${{ matrix.arch }}-${{ github.sha }}
-          restore-keys: |
-            cargo-linux-${{ matrix.arch }}-
-
-      # The cache mount ids match CCACHE_ID and CARGO_ID in docker/ubuntu.dockerfile.
-      - name: inject-caches
-        id: inject-caches
-        uses: reproducible-containers/buildkit-cache-dance@v3
-        with:
-          skip-extraction: true
-          cache-map: |
-            {
-              "${{ runner.temp }}/ccache-linux-${{ matrix.arch }}": {
-                "target": "/var/cache/ccache",
-                "id": "robotFarm-ccache-${{ matrix.arch }}"
-              },
-              "${{ runner.temp }}/cargo-linux-${{ matrix.arch }}": {
-                "target": "/var/cache/cargo",
-                "id": "robotFarm-cargo-${{ matrix.arch }}"
-              }
-            }
+          buildkitd-config-inline: |
+            [worker.oci]
+              gc = false
 
       - name: checkout-permissions
         id: checkout-permissions
@@ -263,25 +234,6 @@ jobs:
           path: metadata-linux-${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 1
-
-      # Replaces the action's own extraction, which needs passwordless sudo. The images are already
-      # pushed, so a failure here only costs the next build its compiler caches.
-      # Each cache mounts at its own path: BuildKit ignores the id when it matches cached layers.
-      - name: extract-caches
-        id: extract-caches
-        continue-on-error: true
-        run: |
-          for cache in ccache cargo; do
-            docker buildx build --file -                                                            \
-              --output "type=local,dest=${{ runner.temp }}/${cache}-linux-${{ matrix.arch }}"       \
-              "$(mktemp --directory)" <<DOCKERFILE
-          FROM ghcr.io/containerd/busybox:latest AS extract
-          RUN --mount=type=cache,target=/var/cache/${cache},id=robotFarm-${cache}-${{ matrix.arch }} \
-              mkdir /extracted && cp -pR /var/cache/${cache}/. /extracted/
-          FROM scratch
-          COPY --from=extract /extracted /
-          DOCKERFILE
-          done
 
 
   test-images:
