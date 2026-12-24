@@ -1,5 +1,15 @@
+set(GZ_TRANSPORT_VERSION 15.1.0)
+
 robot_farm_add_project(GzTransportExternalProject
-  URL "https://github.com/gazebosim/gz-transport/archive/refs/tags/gz-transport15_15.1.0.tar.gz"
+  WHEEL
+  URL "https://github.com/gazebosim/gz-transport/archive/refs/tags/gz-transport15_${GZ_TRANSPORT_VERSION}.tar.gz"
+  INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
+    COMMAND ${ROBOT_FARM_PACK}
+      --name gz-transport15
+      --version ${GZ_TRANSPORT_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
+      --requires gz-msgs12
+      --root ${CMAKE_INSTALL_PREFIX}/lib/python
+      gz/transport*
   DEPENDS
     GzCmakeExternalProject
     GzMathExternalProject

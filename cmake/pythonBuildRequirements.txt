@@ -1,13 +1,18 @@
 # Build tooling of every wheel recipe, installed into the build venv. NumPy is never built here.
 build
 cffi
+cython>=3
+maturin>=1
 ninja
 numpy>=2
 packaging>=24.2
 patchelf
+pkgconfig
+pybind11[global]>=3
 pyyaml
 scikit-build-core>=1.0
 setuptools>=77,<82
 six
+swig>=4.4
 typing-extensions>=4.15
 wheel

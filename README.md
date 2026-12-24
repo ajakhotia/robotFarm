@@ -1,464 +1,569 @@
 [![docker-image](https://github.com/ajakhotia/robotFarm/actions/workflows/docker-image.yaml/badge.svg)](https://github.com/ajakhotia/robotFarm/actions/workflows/docker-image.yaml)
 
-# 🚜 robotFarm
+# robotFarm
 
-**One command builds the C++ libraries your robotics project needs.**
+CMake superbuild compiling CUDA-enabled C++ robotics libraries (`OpenCV`, `Gazebo`, `ArduPilot`
+SITL, `PyTorch`, `TensorRT`, `OGRE`, `OGRE-Next`, `Ceres`, `Open3D`) and matching `+robotfarm`
+Python wheels into one prefix (`/opt/robotFarm`), published as Ubuntu 24.04 and 26.04 container
+images ([MIT license](LICENSE)).
 
-robotFarm is a CMake super build. You pick the libraries. It downloads their sources, builds them
-in dependency order, and installs everything into one prefix. Use it when the apt versions are too
-old, when you need CUDA builds, or when every machine on a team should carry the same stack.
+## Quick Reference
 
-> 🐧 **Linux only.** Needs C, C++, Fortran, and CUDA (13 or newer) compilers. Tested on
-> Ubuntu 24.04 and 26.04. [MIT license](LICENSE).
+| Task | Docker | Native |
+|---|---|---|
+| [Update repository and environment](#31-keeping-up-to-date) | `git pull && git submodule update --init && docker pull ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest` | `git pull && git submodule update --init` |
+| [Consume prebuilt stack](#32-consuming-prebuilt-images) | `FROM ghcr.io/ajakhotia/robotfarm/<os>/deploy:<tag>` or `COPY --from=... /opt/robotFarm /opt/robotFarm` | `-DCMAKE_PREFIX_PATH="${HOME}/opt/robotFarm"` |
+| [Build full stack](#33-building-locally) | `bash scripts/normalize_repo_permissions.sh && PLATFORMS=linux/amd64 docker buildx bake --load ubuntu-26-04-deploy` | [Section 2.1.10](#2110-configure-install-system-packages-and-build) |
+| [Build a subset of recipes](#42-customizing-the-cmake-superbuild) | [Section 4.1.1](#411-build-the-base-or-deploy-image) | `-DROBOT_FARM_REQUESTED_BUILD_LIST="<recipe>;..."` |
+| [Verify CMake and wheel outputs](#34-checking-changes) | [Section 3.4](#34-checking-changes) | [Section 3.4](#34-checking-changes) |
 
-- **No lock-in**: your project stays a plain `find_package` client. Nothing robotFarm-specific
-  enters your CMake:
+## 0. Developer Access and Tools
 
-  ```cmake
-  # Configure your project with -DCMAKE_PREFIX_PATH=/opt/robotFarm and use the libraries as usual.
-  find_package(OpenCV REQUIRED)
-  target_link_libraries(myApp PRIVATE opencv_core opencv_imgproc)
-  ```
+Set up GitHub access on your development machine before cloning the repository or starting the
+[one-time setup](#2-one-time-setup).
 
-- **Hands-off**: inter-library build order resolves automatically, and the system packages each
-  library needs are computed for you.
-- **Auditable**: each library's version and feature flags live in one reviewable recipe under
-  [externalProjects/](externalProjects).
+### 0.1 Set up GitHub SSH access
 
+Follow GitHub's [SSH connection guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
+to check for an existing key, generate a key if needed, load it into your SSH agent, add the public
+key to your GitHub account, and test the connection.
 
-## 📚 Supported libraries
+### 0.2 Set up SSH commit signing (optional)
 
-<table>
-  <tr>
-    <td align="center" width="140" height="80"><img src="https://abseil.io/img/absl_204px.png" alt="Abseil" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://avatars.githubusercontent.com/u/17919847?v=4" alt="ArduPilot" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://www.boost.org/static/img/Boost_Symbol_Transparent.svg" alt="Boost" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://capnproto.org/images/logo.png" alt="Cap'n Proto" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://libeigen.gitlab.io/eigen/docs-nightly/Eigen_Silly_Professor_64x64.png" alt="Eigen" height="48"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Abseil</sub></td>
-    <td align="center"><sub>ArduPilot <sup>‡</sup></sub></td>
-    <td align="center"><sub>Boost</sub></td>
-    <td align="center"><sub>Cap'n Proto</sub></td>
-    <td align="center"><sub>Ceres Solver</sub></td>
-    <td align="center"><sub>Eigen</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="140" height="80"><img src="https://flatbuffers.dev/assets/flatbuffers_logo.svg" alt="FlatBuffers" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/nlohmann/json/develop/docs/mkdocs/docs/images/json.gif" alt="nlohmann/json" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/lganzzzo/oatpp-website-res/master/logo_x400.png" alt="Oat++" height="48"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>FlatBuffers</sub></td>
-    <td align="center"><sub>Google Gflags</sub></td>
-    <td align="center"><sub>Google Glog</sub></td>
-    <td align="center"><sub>Google Test</sub></td>
-    <td align="center"><sub>Nlohmann Json</sub></td>
-    <td align="center"><sub>Oat++ <sup>*</sup></sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/OGRECave/ogre/master/Other/ogre_header.svg" alt="OGRE" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/opencv/opencv/4.x/doc/opencv-logo.png" alt="OpenCV" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://www.python.org/static/img/python-logo.png" alt="Python 3" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/gabime/spdlog/v1.x/logos/spdlog.png" alt="spdlog" height="48"/></td>
-    <td align="center" width="140" height="80"><img src="https://aldenmath.com/wp-content/uploads/bb-plugin/cache/solver-landscape-0b332bbdfde4e320803c1fbef583c3de-.jpg" alt="SuiteSparse" height="48"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>OGRE</sub></td>
-    <td align="center"><sub>OpenCV</sub></td>
-    <td align="center"><sub>Protocol Buffers</sub></td>
-    <td align="center"><sub>Python 3</sub></td>
-    <td align="center"><sub>Spdlog</sub></td>
-    <td align="center"><sub>SuiteSparse <sup>†</sup></sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="140" height="80"><img src="https://raw.githubusercontent.com/Kitware/VTK/master/vtkBanner.gif" alt="VTK" height="48"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>VTK</sub></td>
-  </tr>
-</table>
+To have GitHub verify your commit signatures,
+[add an SSH signing key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account),
+then follow the SSH instructions for
+[telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key).
+GitHub requires the public key to be registered for signing even if it is already registered for
+authentication.
 
-<sub><sup>*</sup> <code>oatpp</code> also bundles <code>oatpp-websocket</code>.</sub>
+### 0.3 Set up an IDE (optional)
 
-<sub><sup>†</sup> <code>SuiteSparse</code> bundles <code>AMD</code>, <code>CAMD</code>, <code>
-CCOLAMD</code>, <code>CHOLMOD</code>, <code>COLAMD</code>, <code>SPQR</code>, and <code>
-SuiteSparse_config</code>.</sub>
+Choose your preferred editor or integrated development environment (IDE).
 
-<sub><sup>‡</sup> <code>ArduPilot</code> builds the SITL executables of every vehicle: copter, heli,
-plane, rover, sub, blimp, and antenna tracker.</sub>
+#### 0.3.1 Visual Studio Code
 
-Exact versions and feature flags are pinned per recipe in
-[externalProjects/](externalProjects). One licensing-sensitive gate to know about: OpenCV's
-contrib modules and CUDA features build only with
-`-DROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB:BOOL=ON`, which is off by default and off in the
-release tarballs.
+Install Microsoft's official [Snap package](https://code.visualstudio.com/docs/setup/linux#_snap),
+which updates automatically:
 
-## ⚡ Quick Start
-
-Three ways in, ordered by effort. Building everything from source takes tens of minutes; the first
-two options skip that.
-
-
-### 📦 Option 1: prebuilt release tarballs
-
-A release is cut by tagging, and each release attaches one install archive per Ubuntu version,
-built with the `gnu-shared` [CMake preset](#cmake-presets) for CUDA architectures 75, 89 and 90
-(with PTX for newer GPUs). Download yours from the
-[releases page](https://github.com/ajakhotia/robotFarm/releases) and extract it under `/opt`:
-
-```shell
-tar --zstd -C /opt -xf robotFarm-<os>-<preset>-sha-<commit>.tar.zst
+```bash
+sudo snap install code --classic
 ```
 
-The archive ships a `systemDependencies.txt` at its root. It lists the system packages the
-libraries need at runtime. Install them:
+Follow the [CMake Tools setup guide](https://code.visualstudio.com/docs/cpp/cmake-linux) to
+configure C++ and CMake support.
 
-```shell
-sudo apt update && sudo apt install -y --no-install-recommends \
-  $(cat /opt/robotFarm/systemDependencies.txt)
+#### 0.3.2 CLion
+
+Install CLion from the [Snap Store](https://snapcraft.io/clion):
+
+```bash
+sudo snap install clion --classic
 ```
 
-### 🐳 Option 2: prebuilt base images
+Follow the [quick start guide](https://www.jetbrains.com/help/clion/quick-start-guide.html) to
+configure CLion.
 
-CI publishes a build-environment image per Ubuntu version. Compilers, every build dependency, and
-a recent `cmake` are preinstalled; robotFarm itself is not:
+#### 0.3.3 Another editor or IDE
 
-* `ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/base:latest`
-* `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/base:latest`
+Follow your editor's installation and language-support documentation.
 
-Replace `latest` with a `sha-<commit>` tag to pin a version. The recipe is
-[docker/ubuntu.dockerfile](docker/ubuntu.dockerfile).
+After cloning the repository and completing the one-time setup, open the repository root in your
+IDE.
 
-Build robotFarm inside a container and keep the install tree on the host:
+## 1. Architecture and Libraries
 
-```shell
-git clone https://github.com/ajakhotia/robotFarm.git /tmp/robotFarm-src
-git -C /tmp/robotFarm-src submodule update --init
-mkdir -p /tmp/robotFarm-install
+```mermaid
+flowchart LR
+    classDef inputNode fill: #1e293b, stroke: #94a3b8, color: #f8fafc, stroke-width: 1.5px
+    classDef buildNode fill: #172554, stroke: #60a5fa, color: #eff6ff, stroke-width: 1.5px
+    classDef prefixNode fill: #14532d, stroke: #4ade80, color: #f0fdf4, stroke-width: 1.5px
+    classDef imageNode fill: #78350f, stroke: #fbbf24, color: #fffbeb, stroke-width: 1.5px
 
-docker run --rm                                                                                 \
-  --volume /tmp/robotFarm-src:/src:ro                                                           \
-  --volume /tmp/robotFarm-install:/opt/robotFarm                                                \
-  ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/base:latest                                          \
-  bash -c '
-    set -euo pipefail
-    cmake -G Ninja -S /src -B /tmp/build                                                        \
-        -DCMAKE_BUILD_TYPE=Release                                                              \
-        -DCMAKE_INSTALL_PREFIX=/opt/robotFarm
-    cmake --build /tmp/build
-  '
+    Deps["systemDependencies.json<br/>(OS packages per recipe)"]:::inputNode
+    Recipes["externalProjects/*.cmake<br/>+ patches/*.patch"]:::inputNode
+
+    subgraph Superbuild["CMake Superbuild (gnu-shared / clang-shared)"]
+        direction TB
+        Base["base stage / Host Toolchains<br/>(GCC 15, Clang 22, CUDA 13, Python 3.14)"]:::buildNode
+        Compile["ExternalProject DAG<br/>(throw-away-deploy)"]:::buildNode
+        Base --> Compile
+    end
+
+    subgraph Prefix["/opt/robotFarm"]
+        direction TB
+        Cpp["include/ + lib/ + bin/<br/>(CMake *Config.cmake, SITL, Gazebo)"]:::prefixNode
+        Wheels["share/robotFarm/wheels/<br/>(+robotfarm wheels + constraints.txt)"]:::prefixNode
+        Manifest["systemDependencies.txt<br/>(flattened OS package union)"]:::prefixNode
+    end
+
+    Deploy["ghcr.io/ajakhotia/robotfarm/&lt;os&gt;/deploy<br/>(CMAKE_PREFIX_PATH=/opt/robotFarm)"]:::imageNode
+
+    Deps --> Base
+    Recipes --> Compile
+    Compile --> Prefix
+    Prefix --> Deploy
+
+    style Superbuild fill: #0c192c, stroke: #38bdf8, color: #f0f9ff, stroke-width: 1.5px
+    style Prefix fill: #052e16, stroke: #4ade80, color: #f0fdf4, stroke-width: 1.5px
 ```
 
-Replace `/tmp/robotFarm-install` with any writable host path. Before using the install tree,
-install the runtime packages on the host:
+Each file in [externalProjects/](externalProjects) defines one recipe (`<Name>ExternalProject`),
+resolves dependency order automatically, and installs standard CMake package configs (`find_package`
+with zero lock-in) alongside Python 3.14 `+robotfarm` wheels:
 
-```shell
-sudo apt update && sudo apt install -y --no-install-recommends \
-  $(cat /tmp/robotFarm-install/systemDependencies.txt)
+| Domain | Libraries |
+|---|---|
+| Math and optimization | Eigen, Ceres Solver, SuiteSparse, cuDSS |
+| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, Assimp |
+| Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
+| Simulation | Gazebo (`gz-sim` and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
+| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
+| Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
+
+## 2. One-Time Setup
+
+Prerequisite: a Linux development machine running Ubuntu 24.04 or Ubuntu 26.04 (with an NVIDIA GPU
+and working `nvidia-smi` when running CUDA or Gazebo workloads), with this repository cloned
+locally. Run every command below from the repository root.
+
+`robotFarm` can be consumed and tested through Docker images or built natively from source on the
+host. Complete sections [2.1.1](#211-initialize-the-submodules) through
+[2.1.6](#216-pull-the-prebuilt-deploy-image) for the Dockerized setup. To build natively on the host
+as well, first complete those Dockerized setup steps, then additionally follow
+[2.1.7](#217-register-compiler-and-cuda-apt-sources) through
+[2.1.10](#2110-configure-install-system-packages-and-build).
+
+### 2.1 Provision Developer Machine
+
+#### 2.1.1 Initialize the submodules
+
+Fetch the direct `infraCommons` submodule without recursing into nested submodules:
+
+```bash
+git submodule update --init
 ```
 
-For CI, bake a derived image once: `FROM` the base image, then either run the same build in a
-`RUN` layer or extract a release tarball into it. Jobs then start with the stack already in
-place.
+#### 2.1.2 Install Docker and host tools
 
-### 🧑‍💻 Option 3: quickBuild.sh
+Install Docker, Buildx, the GitHub CLI, `curl`, and `jq`:
 
-[quickBuild.sh](tools/quickBuild.sh) builds robotFarm directly on your machine. It clones the
-source, registers the apt sources, installs the dependencies, builds, installs, and cleans up
-after itself. Good for a build-once machine setup.
-
-> [!WARNING]
-> The commands below use `sudo`.
-
-```shell
-curl -fsSL                                                                                          \
-  https://raw.githubusercontent.com/ajakhotia/robotFarm/refs/heads/main/tools/quickBuild.sh |       \
-  sudo bash
+```bash
+sudo apt-get update &&                                                                             \
+sudo apt-get install -y --no-install-recommends                                                    \
+  ca-certificates curl docker-buildx-plugin docker.io gh gnupg jq
 ```
 
-Version, toolchain, install prefix, and [build list](#selecting-a-subset-of-libraries) are
-overridable:
+#### 2.1.3 Grant Docker access
 
-```shell
-curl -fsSL                                                                                          \
-  https://raw.githubusercontent.com/ajakhotia/robotFarm/refs/heads/main/tools/quickBuild.sh |       \
-  sudo bash -s --                                                                                   \
-    --version v2.3.1                                                                                \
-    --toolchain linux-clang-22                                                                      \
-    --prefix /tmp/robotFarm                                                                         \
-    --build-list "GlogExternalProject;GoogleTestExternalProject;FlatBuffersExternalProject"
+Add your user to the `docker` group and restart the daemon:
+
+```bash
+sudo usermod -aG docker "${USER}" &&                                                               \
+sudo systemctl restart docker
 ```
 
-[nioc](https://github.com/ajakhotia/nioc) is a real consumer; its
-[README](https://github.com/ajakhotia/nioc/blob/main/README.md#-external-dependencies) shows this
-in use.
+**Log out and back in now.** The remaining steps need the new group membership.
 
-## 🐢 Manual build
+#### 2.1.4 Authenticate Docker with GHCR
 
-The full manual path. Tested on Ubuntu 24.04 and 26.04;
-[docker/ubuntu.dockerfile](docker/ubuntu.dockerfile) is the working reference.
+Run this in an OS-native terminal rather than an IDE terminal so `gh` can open your browser and
+grant Docker access to GHCR images and shared build caches:
 
-> To pick a compiler, linkage, or a subset of libraries, read
-> [Build Customization](#-build-customization) first.
-
-### 📂 Clone
-
-Pick three writable paths. The commands below refer to them through environment variables:
-
-| Variable       | Purpose                                               | Example                  |
-|----------------|-------------------------------------------------------|--------------------------|
-| `SOURCE_TREE`  | Where robotFarm is cloned. Temporary is fine.         | `/tmp/robotFarm`         |
-| `BUILD_TREE`   | Where CMake builds. Temporary is fine.                | `/tmp/robotFarm-build`   |
-| `INSTALL_TREE` | Where the libraries install. Keep this one.           | `${HOME}/opt/robotFarm`  |
-
-An install path that needs root (`/opt`, `/usr`) needs `sudo` on the [Build step](#build-step);
-prefer a path your user can write.
-
-```shell
-export SOURCE_TREE=/tmp/robotFarm
-export BUILD_TREE=/tmp/robotFarm-build
-export INSTALL_TREE=${HOME}/opt/robotFarm
-
-git clone https://github.com/ajakhotia/robotFarm.git ${SOURCE_TREE}
-git -C ${SOURCE_TREE} submodule update --init
-cd ${SOURCE_TREE}
+```bash
+mkdir -p "${HOME}/.docker" &&                                                                      \
+(umask 077 && cat "${HOME}/.docker/config.json" 2>/dev/null |                                      \
+  jq -s '(.[0] // {}) | .credHelpers["ghcr.io"] = ""' >| "${HOME}/.docker/config.json.new") &&     \
+mv "${HOME}/.docker/config.json.new" "${HOME}/.docker/config.json" &&                              \
+if gh auth status -h github.com >/dev/null 2>&1; then                                              \
+  gh auth refresh -h github.com -s write:packages,read:packages;                                   \
+else                                                                                               \
+  gh auth login --web -h github.com -s write:packages,read:packages;                               \
+fi &&                                                                                              \
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
 ```
 
-### 🔧 Install tools
+#### 2.1.5 Create the Buildx builder
 
-**Mandatory**: `jq`, a recent `cmake` (3.27 or newer, provided by the `kitware` apt source), and
-the basic build tools:
+Create the `robotfarm-buildkit-builder` `docker-container` Buildx builder with bounded cache storage
+so local Bake builds can import CI's registry caches. Rerunning this keeps the builder's cache:
 
-```shell
-sudo apt update &&                                                                            \
-sudo apt install -y --no-install-recommends                                                   \
-  ca-certificates curl gnupg jq software-properties-common                                &&  \
-sudo bash external/infraCommons/tools/apt/addAptSources.sh -y kitware                     &&  \
-sudo apt update                                                                           &&  \
-sudo apt install -y --no-install-recommends                                                   \
-  $(sh external/infraCommons/tools/extractDependencies.sh Basics systemDependencies.json)
+```bash
+mkdir -p "${HOME}/.trusk" &&                                                                       \
+printf '%s\n' '[worker.oci]' '  maxUsedSpace = "40%"' '  minFreeSpace = "5GB"'                     \
+  >| "${HOME}/.trusk/buildkitd.toml" &&                                                            \
+(docker buildx rm --keep-state robotfarm-buildkit-builder 2>/dev/null || true) &&                  \
+docker buildx create --name robotfarm-buildkit-builder --driver docker-container --use             \
+  --bootstrap --buildkitd-config "${HOME}/.trusk/buildkitd.toml"
 ```
 
-**Compilers**: robotFarm needs C, C++, CUDA, and Fortran compilers. The C, C++, and Fortran
-compilers must be reachable through their unversioned names (`gcc`, `clang`, `gfortran`); CUDA's
-`nvcc` is handed to CMake by path in the [Configure step](#configure-step). Install them any way
-you like. One option is to register the `gnu`, `llvm`, and `nvidia` apt sources and install the
-`Compilers` group:
+#### 2.1.6 Pull the prebuilt deploy image
 
-```shell
-sudo bash external/infraCommons/tools/apt/addAptSources.sh -y gnu llvm nvidia    &&  \
-sudo apt update                                                                  &&  \
-sudo apt install -y --no-install-recommends                                          \
-  $(sh external/infraCommons/tools/extractDependencies.sh Compilers systemDependencies.json)
+Pull the prebuilt Ubuntu 26.04 `deploy` image published by CI on `main`:
+
+```bash
+docker pull ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest
 ```
 
-The minimum supported CUDA Toolkit is 13. The packages above install versioned names only
-(`gcc-15`, `clang-22`, and so on), so register them as the defaults for the unversioned names:
+Pull the Ubuntu 24.04 `deploy` image instead when targeting Ubuntu 24.04:
 
-```shell
-sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 100          \
-  --slave /usr/bin/g++ g++ /usr/bin/g++-15                                       \
-  --slave /usr/bin/gfortran gfortran /usr/bin/gfortran-15                    &&  \
-sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-22 100    \
-  --slave /usr/bin/clang++ clang++ /usr/bin/clang++-22                           \
+```bash
+docker pull ghcr.io/ajakhotia/robotfarm/ubuntu-24-04/deploy:latest
+```
+
+#### 2.1.7 Register compiler and CUDA apt sources
+
+> [!NOTE]
+> Steps [2.1.7](#217-register-compiler-and-cuda-apt-sources) through
+> [2.1.10](#2110-configure-install-system-packages-and-build) are only needed if you want to build
+> `robotFarm` natively on the host machine. If you are building or consuming Docker images only,
+> skip ahead to [3. Development Workflow](#3-development-workflow).
+
+Register the upstream `gnu`, `llvm`, `nvidia`, and `kitware` apt sources (plus `deadsnakes` on
+Ubuntu 24.04 for Python 3.14):
+
+```bash
+sudo apt-get update &&                                                                             \
+sudo apt-get install -y --no-install-recommends                                                    \
+  ca-certificates curl gnupg jq software-properties-common &&                                      \
+sudo bash external/infraCommons/tools/apt/addAptSources.sh -y &&                                   \
+if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then                             \
+  sudo bash external/infraCommons/tools/apt/addAptSources.sh -y deadsnakes;                        \
+fi
+```
+
+#### 2.1.8 Install build tools and compilers
+
+Install the `Basics`, `Compilers`, and `PythonBuildVenvExternalProject` packages declared in
+[systemDependencies.json](systemDependencies.json):
+
+```bash
+sudo apt-get update &&                                                                             \
+sudo apt-get install -y --no-install-recommends                                                    \
+  $(sh external/infraCommons/tools/extractDependencies.sh                                          \
+      "Basics Compilers PythonBuildVenvExternalProject" systemDependencies.json)
+```
+
+#### 2.1.9 Register unversioned compiler names
+
+Register GCC 15 and Clang 22 as the default unversioned compilers so CMake's toolchain detection
+selects them:
+
+```bash
+sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 100                            \
+  --slave /usr/bin/g++ g++ /usr/bin/g++-15                                                         \
+  --slave /usr/bin/gfortran gfortran /usr/bin/gfortran-15 &&                                       \
+sudo update-alternatives --install /usr/bin/cc cc /usr/bin/gcc 100 &&                              \
+sudo update-alternatives --install /usr/bin/c++ c++ /usr/bin/g++ 100 &&                            \
+sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-22 100                      \
+  --slave /usr/bin/clang++ clang++ /usr/bin/clang++-22                                             \
   --slave /usr/bin/flang flang /usr/bin/flang-22
 ```
 
-The CUDA toolkit installs under `/usr/local/cuda`, outside the default search paths. No `PATH`
-change is needed: the [Configure step](#configure-step) hands `nvcc`'s location to CMake as a
-cache entry, and every cache entry handed to the top-level configure forwards into each
-library's own configure.
-
 > [!WARNING]
-> Do not symlink `nvcc` into `/usr/bin`, by hand or through `update-alternatives`. `nvcc`
-> locates its toolkit through the literal path it is invoked as, without resolving symlinks,
-> and CMake prefers an `nvcc` that sits next to the C++ compiler over the ones on `PATH`. Such
-> a symlink therefore breaks CUDA toolkit detection even when `/usr/local/cuda/bin` is on
-> `PATH`.
+> **NEVER USE** a `/usr/bin/nvcc` symlink. `nvcc` locates its CUDA toolkit relative to the path it
+> is invoked through, and CMake searches the directory of the C/C++ compiler (`/usr/bin`) before
+> `PATH`, so a symlink in `/usr/bin` breaks `enable_language(CUDA)`. Put `/usr/local/cuda/bin` on
+> `PATH` or pass `-DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc` instead.
 
-[docker/ubuntu.dockerfile](docker/ubuntu.dockerfile) performs the same registration when baking
-the [base images](#-option-2-prebuilt-base-images).
+#### 2.1.10 Configure, install system packages, and build
 
-### 🧑‍💻 Compile
+Configure the superbuild into `<build_dir>` targeting `<install_prefix>` (which also writes the
+resolved OS package list to `<build_dir>/systemDependencies.txt`):
 
-Three steps, one command each.
-
-#### Configure step
-
-Creates the build tree and sets the install location. The default compilers on `PATH`, the ones
-registered in [Install tools](#-install-tools), do the compiling. The `CMAKE_CUDA_COMPILER`
-entry points at `nvcc` through the alternatives-managed `/usr/local/cuda` symlink, so a CUDA
-upgrade needs no edit:
-
-```shell
-cmake -G Ninja -S ${SOURCE_TREE} -B ${BUILD_TREE}       \
-    -DCMAKE_BUILD_TYPE=Release                          \
-    -DBUILD_SHARED_LIBS=ON                              \
-    -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc      \
-    -DCMAKE_CUDA_ARCHITECTURES=all-major                \
-    -DCMAKE_INSTALL_PREFIX=${INSTALL_TREE}
+```bash
+PATH="/usr/local/cuda/bin:${PATH}" cmake --preset gnu-shared                                       \
+  -S .                                                                                             \
+  -B <build_dir>                                                                                   \
+  -DCMAKE_CUDA_ARCHITECTURES="<cuda_archs>"                                                        \
+  -DCMAKE_INSTALL_PREFIX="<install_prefix>"
 ```
 
-`BUILD_SHARED_LIBS=ON` selects shared libraries, the recommended and best-tested mode;
-robotFarm defaults to static archives when the flag is omitted.
+- `<build_dir>` -> Writable build directory (for example `/tmp/robotFarm-build`).
+- `<cuda_archs>` -> Target CUDA compute capabilities (`all-major` for a portable build, or a
+  machine-specific capability such as `89` or `120`).
+- `<install_prefix>` -> Destination prefix (for example `"${HOME}/opt/robotFarm"` or `"${HOME}/usr"`).
 
-`all-major` compiles device code for every major GPU architecture the CUDA toolkit supports, so
-the install tree runs on any of them. To shorten the build for a single known machine, replace
-it with that GPU's architecture (`nvidia-smi --query-gpu=compute_cap --format=csv,noheader`,
-dot removed, e.g. `120`), or with `native` to let CMake detect the GPU present at build time.
+Install the OS packages required by the configured recipe closure:
 
-To pin a compiler family or version explicitly instead, add
-`-DCMAKE_TOOLCHAIN_FILE=<path-to-toolchain-file>` from
-[Pre-packaged toolchain files](#pre-packaged-toolchain-files).
-
-#### System dependencies step
-
-The configure writes the required system packages to `${BUILD_TREE}/systemDependencies.txt`.
-Install them:
-
-```shell
-sudo apt install -y --no-install-recommends $(cat ${BUILD_TREE}/systemDependencies.txt)
+```bash
+sudo apt-get update &&                                                                             \
+sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependencies.txt)
 ```
 
-#### Build step
+- `<build_dir>` -> Same build directory passed to `cmake --preset gnu-shared` above.
 
-Builds and installs every library into `${INSTALL_TREE}`; no separate `cmake --install` is needed:
+Compile and install into `<install_prefix>`, capping inner compile jobs to one per 5 GiB of RAM:
 
-```shell
-cmake --build ${BUILD_TREE}
+```bash
+memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&               \
+cores=$(nproc) &&                                                                                   \
+jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                              \
+jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                  \
+PATH="/usr/local/cuda/bin:${PATH}"                                                                  \
+  CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" JOBS="${jobs}" MAX_JOBS="${jobs}" \
+  cmake --build <build_dir> --parallel 1
 ```
 
-## 🎛️ Build Customization
+- `<build_dir>` -> Same build directory passed to `cmake --preset gnu-shared` above.
 
-### CMake presets
+## 3. Development Workflow
 
-[CMakePresets.json](CMakePresets.json) covers the compiler-family and linkage combinations CI
-builds: `clang-shared`, `clang-static`, `gnu-shared`, and `gnu-static`. They use the unversioned
-system compilers at `/usr/bin/gcc` and `/usr/bin/clang`, through the `linux-gnu.cmake` and
-`linux-clang.cmake` toolchain files. If one matches your environment, it replaces the
-[Configure step](#configure-step):
+### 3.1 Keeping Up to Date
 
-```shell
-cmake --preset gnu-shared -S ${SOURCE_TREE} -B ${BUILD_TREE} \
-    -DCMAKE_INSTALL_PREFIX=${INSTALL_TREE}
+#### 3.1.1 Update the repository
+
+Pull the latest commits and synchronize `external/infraCommons`:
+
+```bash
+git pull &&                                                                                        \
+git submodule update --init
 ```
 
-If none matches, ignore them, or copy one into a gitignored `CMakeUserPresets.json` and edit it
-there.
+#### 3.1.2 Pull the latest image from CI's registry
 
-### Pre-packaged toolchain files
+Pull the latest `deploy` image published on `main` (or replace `:latest` with `:<branch-slug>` when
+inspecting a pull request build):
 
-A toolchain file pins the compiler family and version explicitly, overriding the defaults
-registered in [Install tools](#-install-tools). Ready-to-use files ship in the `infraCommons`
-submodule at `${SOURCE_TREE}/external/infraCommons/cmake/toolchains/`:
-
-- [linux-clang.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-clang.cmake)
-  and
-  [linux-gnu.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-gnu.cmake):
-  the default compilers on the system
-- [linux-clang-21.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-clang-21.cmake),
-  [linux-clang-22.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-clang-22.cmake)
-- [linux-gnu-14.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-gnu-14.cmake),
-  [linux-gnu-15.cmake](https://github.com/ajakhotia/infraCommons/blob/main/cmake/toolchains/linux-gnu-15.cmake)
-
-Every file probes for CUDA and wires it in when present. The versioned files pin absolute
-compiler paths (`/usr/bin/gcc-15` and so on), and the configure fails if a pinned compiler is
-not installed. Pass your pick as `-DCMAKE_TOOLCHAIN_FILE` in the
-[Configure step](#configure-step).
-
-### Selecting a subset of libraries
-
-By default robotFarm builds every supported library. To build a subset, name the projects:
-
-```shell
-cmake -G Ninja -S ${SOURCE_TREE} -B ${BUILD_TREE}                                  \
-    -DCMAKE_BUILD_TYPE=Release                                                     \
-    -DBUILD_SHARED_LIBS=ON                                                         \
-    -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc                                 \
-    -DCMAKE_CUDA_ARCHITECTURES=all-major                                           \
-    -DCMAKE_INSTALL_PREFIX=${INSTALL_TREE}                                         \
-    -DROBOT_FARM_REQUESTED_BUILD_LIST="Eigen3ExternalProject;OpenCVExternalProject"
+```bash
+docker pull ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest
 ```
 
-Dependencies of the requested projects build automatically. The allowed values are:
+### 3.2 Consuming Prebuilt Images
 
-- AbseilExternalProject
-- ArduPilotExternalProject
-- BoostExternalProject
-- CapnprotoExternalProject
-- CeresSolverExternalProject
-- Eigen3ExternalProject
-- FlatBuffersExternalProject
-- GFlagsExternalProject
-- GlogExternalProject
-- GoogleTestExternalProject
-- GsoapExternalProject
-- NlohmannJsonExternalProject
-- OatppExternalProject
-- OatppWebSocketExternalProject
-- OgreExternalProject
-- OnnxRuntimeExternalProject
-- OpenCVExternalProject
-- ProtobufExternalProject
-- Python3ExternalProject
-- PyTorchExternalProject
-- SfmlExternalProject
-- SpdLogExternalProject
-- SuiteSparseExternalProject
-- TensorRTExternalProject
-- TorchTensorRTExternalProject
-- TorchVisionExternalProject
-- VTKExternalProject
+CI publishes two images per Ubuntu release (`<os>` is `ubuntu-24-04` or `ubuntu-26-04`):
 
-### Declaring your project's robotFarm system packages
-
-A consumer project owns the complete list of system packages it needs, including the packages
-required to build its robotFarm subset; nothing is read from robotFarm's generated files when a
-consumer builds its images. To derive a `RobotFarmDependencies` group for your project's
-`systemDependencies.json`:
-
-1. Expand your requested build list to its transitive closure. Each recipe in
-   [`externalProjects/`](externalProjects) lists the projects it builds on under `DEPENDS`, so
-   follow those; for example, `Eigen3ExternalProject` pulls in `SuiteSparseExternalProject`.
-2. Union the groups named after each project in the closure from robotFarm's own
-   [`systemDependencies.json`](systemDependencies.json). A project without a group needs no
-   system packages and contributes nothing.
-
-The `systemDependencies.txt` that a configure emits is the same computation performed for the
-configured build list, so it makes a convenient cross-check for a hand-derived group.
-
-## 🐍 Python wheels
-
-Every Python binding robotFarm builds also lands as a wheel in one flat directory,
-`${INSTALL_TREE}/share/robotFarm/wheels`:
-
-| Wheel | Built from |
+| Image | Contents |
 |---|---|
-| `opencv-python` | OpenCV's `cv2` module |
-| `torch` | PyTorch, with CUDA, cuDNN and NCCL |
-| `torchvision` | torchvision, with its CUDA kernels |
-| `tensorrt` | NVIDIA's TensorRT 11.4 binding, from the TensorRT archive robotFarm installs |
-| `torch-tensorrt` | Torch-TensorRT's Python frontend |
-| `onnxruntime` | Microsoft's prebuilt `onnxruntime-gpu` (CUDA provider); its source is unavailable |
+| `ghcr.io/ajakhotia/robotfarm/<os>/base` | OS packages, CUDA 13, GCC 15, Clang 22, and Python 3.14 |
+| `ghcr.io/ajakhotia/robotfarm/<os>/deploy` | `base` plus `/opt/robotFarm` (`CMAKE_PREFIX_PATH=/opt/robotFarm`) |
 
-Each wheel carries the name PyPI packages depend on, so a dependency of a dependency resolves to
-robotFarm's build, and the upstream version with the local label `+robotfarm` (`2.15.0+robotfarm`).
-Install with pip, passing the directory's `constraints.txt`, which pins each wheel to its
-robotFarm version (pip otherwise takes a newer release from PyPI):
+`deploy` is compiled with the `gnu-shared` preset for CUDA architectures `75-real;89-real;90` (with
+PTX on `90` for newer GPUs). Consume it in a downstream Dockerfile either directly via `FROM` or by
+copying `/opt/robotFarm` onto a matching Ubuntu base that installs the OS packages in
+`/opt/robotFarm/systemDependencies.txt`:
 
-```shell
-WHEELS=/opt/robotFarm/share/robotFarm/wheels
-pip install --find-links ${WHEELS} --constraint ${WHEELS}/constraints.txt torch torchvision ultralytics
+```dockerfile
+FROM ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:3.0.0
+
+# Or copy /opt/robotFarm onto your own base image on the same Ubuntu release:
+COPY --from=ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:3.0.0 /opt/robotFarm /opt/robotFarm
 ```
 
-or declare the directory as a uv flat index, which uv consults before PyPI:
+Configure any CMake project against `/opt/robotFarm` using standard `find_package`:
+
+```cmake
+find_package(OpenCV REQUIRED)
+target_link_libraries(myApp PRIVATE opencv_core opencv_imgproc)
+```
+
+### 3.3 Building Locally
+
+#### 3.3.1 Validate Dockerfile and Bake definitions
+
+Run BuildKit's static linter and Bake evaluation without compiling C++ targets:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+docker buildx bake --print > /dev/null &&                                                          \
+docker buildx bake --call=check
+```
+
+#### 3.3.2 Build and load a single OS deploy image
+
+Build `ubuntu-26-04-deploy` into local Docker, reusing unchanged layers from GHCR:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 docker buildx bake --load ubuntu-26-04-deploy
+```
+
+### 3.4 Checking Changes
+
+#### 3.4.1 Verify CMake `find_package` resolution
+
+Verify that every `*Config.cmake` and `*-config.cmake` package installed in `/opt/robotFarm`
+resolves cleanly via `find_package(... REQUIRED)` inside `<image>` (excluding `Ceres`, which is
+checked separately below because its bundled `FindSuiteSparse` clashes with SuiteSparse's config):
+
+```bash
+docker run --rm --init <image> bash -euo pipefail -c '                                                                                                                 \
+  tmp=$(mktemp -d) &&                                                                                                                                                  \
+  names=$(find /opt/robotFarm -name "*Config.cmake" -o -name "*-config.cmake" |                                                                                        \
+    sed -E "s|.*/||; s/(-config|Config)\\.cmake$//" | sort -u | grep -vx Ceres | paste -sd ";") &&                                                                     \
+  printf "cmake_minimum_required(VERSION 3.27)\nproject(check)\nforeach(p %s)\n  find_package(\${p} REQUIRED)\nendforeach()\n" "${names}" > "${tmp}/CMakeLists.txt" && \
+  cmake -S "${tmp}" -B "${tmp}/build"'
+```
+
+- `<image>` -> Built `deploy` image to verify (for example
+  `ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:local`).
+
+Verify `Ceres` separately:
+
+```bash
+docker run --rm --init <image> bash -euo pipefail -c '                                                                       \
+  tmp=$(mktemp -d) &&                                                                                                        \
+  printf "cmake_minimum_required(VERSION 3.27)\nproject(check)\nfind_package(Ceres REQUIRED)\n" > "${tmp}/CMakeLists.txt" && \
+  cmake -S "${tmp}" -B "${tmp}/build"'
+```
+
+- `<image>` -> Built `deploy` image to verify.
+
+#### 3.4.2 Verify Python wheel conflict freedom
+
+Run [tools/checkWheelConflicts.py](tools/checkWheelConflicts.py) inside `<image>` to verify that
+installing representative PyPI consumers alongside `/opt/robotFarm/share/robotFarm/wheels` never
+pulls a duplicate shared library or conflicting C++ symbol set:
+
+```bash
+docker run --rm --init -v "${PWD}/tools:/tools:ro" <image>                                         \
+  python3.14 /tools/checkWheelConflicts.py ultralytics open3d onnx
+```
+
+- `<image>` -> Built `deploy` image to verify.
+
+## 4. Details
+
+### 4.1 Building Docker Images with Bake
+
+[docker-bake.hcl](docker-bake.hcl) builds [docker/ubuntu.dockerfile](docker/ubuntu.dockerfile)
+across `ubuntu-24-04` and `ubuntu-26-04`:
+
+| Stage | Contents |
+|---|---|
+| `base` | OS packages and compiler toolchains (`gcc-15`, `clang-22`, `cuda-toolkit-13`, `python3.14`) |
+| `throw-away-deploy` | Ephemeral superbuild compilation tree producing `/opt/robotFarm` |
+| `deploy` | `base` plus `/opt/robotFarm` (`CMAKE_PREFIX_PATH=/opt/robotFarm`), with zero source or build trees |
+
+Targets are named `<os>-<stage>`, such as `ubuntu-26-04-deploy`. Images are named
+`ghcr.io/ajakhotia/robotfarm/<os>/<stage>:<tag>`.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `PLATFORMS` | Host architecture locally; `linux/amd64` on CI | Target platform (`linux/amd64` or `linux/arm64`) |
+| `TAG` | `local` | Tag of a local build (`<REGISTRY>/<os>/<stage>:<TAG>`) |
+| `REGISTRY` | `ghcr.io/ajakhotia/robotfarm` | Image registry prefix |
+| `CACHE_REGISTRY` | `ghcr.io/ajakhotia/robotfarm` | Shared layer-cache registry prefix |
+| `CACHE_FROM` | `true` | `false` skips reading GHCR layer caches when offline |
+| `CACHE_BRANCH` | Current CI branch, or `main` locally | Branch whose cache slot is read first and written when `PUSH_CACHE=true` |
+| `PUSH_CACHE` | `false` | `true` uploads layers to `CACHE_BRANCH`'s local cache slot (requires a single platform in `PLATFORMS`) |
+
+CI tags images with the commit SHA, adds the sanitized branch slug (`ajakhotia-docker-bake`) on
+pull requests and non-default branches, adds `latest` on `main`, and adds `<version>` and
+`<major>.<minor>` on `v<version>` tags (`3.0.0` and `3.0`). Always run
+`scripts/normalize_repo_permissions.sh` before `docker buildx bake` so git-tracked file modes match
+CI's bind-mount cache checksums.
+
+#### 4.1.1 Build the base or deploy image
+
+Build and load `ubuntu-26-04-base`:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 docker buildx bake --load ubuntu-26-04-base
+```
+
+Build and load `ubuntu-24-04-deploy`:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 docker buildx bake --load ubuntu-24-04-deploy
+```
+
+#### 4.1.2 Push a development image
+
+Push an image under your own tag:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 TAG=<tag> docker buildx bake --push ubuntu-26-04-deploy
+```
+
+- `<tag>` -> A tag of your own, such as `local-<name>`.
+
+**NEVER USE** tags reserved for CI:
+- A commit SHA.
+- An active CI branch slug (`<branch-slug>`).
+- `latest`.
+- A version number.
+
+#### 4.1.3 Upload layers to the shared developer cache
+
+Upload layers to the current branch's local cache slot on GHCR when other machines on that branch
+need layers that CI has not built:
+
+```bash
+bash scripts/normalize_repo_permissions.sh &&                                                      \
+PLATFORMS=linux/amd64 CACHE_BRANCH="$(git branch --show-current)" PUSH_CACHE=true                  \
+  docker buildx bake ubuntu-26-04-deploy
+```
+
+### 4.2 Customizing the CMake Superbuild
+
+[CMakePresets.json](CMakePresets.json) provides `gnu-shared` and `clang-shared` (`Ninja`,
+`Release`, `BUILD_SHARED_LIBS=ON`, `/opt/robotFarm`, and the system's unversioned GNU or Clang
+toolchain). Without a preset, `robotFarm` defaults to static archives (`BUILD_SHARED_LIBS=OFF`). To
+pin an explicit compiler version, pass a toolchain file from
+[external/infraCommons/cmake/toolchains](external/infraCommons/cmake/toolchains) (such as
+`linux-gnu-15.cmake` or `linux-clang-22.cmake`) via `-DCMAKE_TOOLCHAIN_FILE`.
+
+Every non-`ROBOT_FARM_*` `-D` cache entry passed to the top-level configure is forwarded
+automatically to every external project. Superbuild-specific knobs:
+
+- `-DROBOT_FARM_REQUESTED_BUILD_LIST="Eigen3ExternalProject;OpenCVExternalProject"` -> Build only
+  the named recipes and their transitive dependencies.
+- `-DROBOT_FARM_SKIP_<Project>=ON` -> Exclude an optional recipe, such as
+  `-DROBOT_FARM_SKIP_OpenCVContribExternalProject=ON` for OpenCV without contrib/CUDA modules.
+- `-DROBOT_FARM_SKIP_Python3ExternalProject=OFF` -> Compile CPython from source instead of using the
+  system `python3.14`.
+- `-DROBOT_FARM_PYTHON_EXECUTABLE=/path/to/python3.14` -> Override the Python interpreter all
+  wheel-producing recipes target (defaults to `python3.14`).
+- `-DOPENCV_ENABLE_NONFREE=ON` -> Enable OpenCV's patent-encumbered algorithms (check their
+  licences before distributing).
+- `-DROBOT_FARM_<NAME>_URL=<url>` (or `_GIT_TAG`) -> Override the upstream source archive or Git ref
+  of a recipe (version-gated patches under [patches/](patches) are skipped automatically when the
+  version is overridden).
+
+When a downstream project compiles a `robotFarm` subset inside its own Dockerfile, seed its
+`robotFarmDependencies` group in `systemDependencies.json` from the `<build_dir>/systemDependencies.txt`
+file generated by configuring that exact `ROBOT_FARM_REQUESTED_BUILD_LIST` closure.
+
+### 4.3 Python Wheelhouse and Constraints
+
+Every library with Python bindings also installs a wheel under
+`<install_prefix>/share/robotFarm/wheels` compiled against the C++ and CUDA libraries in
+`<install_prefix>`:
+
+| Wheels | Built from |
+|---|---|
+| `torch`, `torchvision`, `triton` | PyTorch and torchvision with CUDA, cuDNN, and NCCL; Triton at the version PyTorch pins |
+| `tensorrt`, `torch-tensorrt`, `onnxruntime`, `onnx` | TensorRT Python bindings, Torch-TensorRT, Microsoft's `onnxruntime-gpu`, ONNX |
+| `opencv-python`, `vtk`, `open3d`, `ogre-python` | OpenCV `cv2`, VTK, headless Open3D, OGRE 14 |
+| `gz-math9`, `gz-msgs12`, `gz-transport15`, `gz-sim10`, `sdformat16` | Gazebo Jetty Python bindings |
+| `protobuf`, `flatbuffers`, `pycapnp`, `eclipse-zenoh` | Bindings matching the `protoc`, `flatc`, `capnp`, and `zenoh-c` in `<install_prefix>` |
+
+Each wheel carries the PyPI distribution name and upstream version with local version label
+`+robotfarm` (for example `5.1.0+robotfarm`). Compatibility shim wheels alias
+`opencv-python-headless`, `opencv-contrib-python`, and `opencv-contrib-python-headless` to
+`opencv-python`, and `onnxruntime-gpu` to `onnxruntime`. Installing with `constraints.txt` ensures
+transitive dependencies resolve to `robotFarm`'s wheels rather than downloading conflicting binary
+wheels from PyPI.
+
+#### 4.3.1 Install packages with `pip`
+
+Pass `--find-links` and `--constraint` pointing at the wheelhouse:
+
+```bash
+pip install                                                                                        \
+  --find-links /opt/robotFarm/share/robotFarm/wheels                                               \
+  --constraint /opt/robotFarm/share/robotFarm/wheels/constraints.txt                               \
+  torch ultralytics open3d
+```
+
+#### 4.3.2 Configure `uv` with the flat wheelhouse
+
+Export `UV_FIND_LINKS` and `UV_CONSTRAINT` (or register `/opt/robotFarm/share/robotFarm/wheels` as a
+`format = "flat"` index in `pyproject.toml` or `~/.config/uv/uv.toml`):
 
 ```toml
 [[tool.uv.index]]
@@ -467,29 +572,20 @@ url = "/opt/robotFarm/share/robotFarm/wheels"
 format = "flat"
 ```
 
-The wheels link against the libraries in the prefix (TensorRT among them, under
-`lib/TensorRT-Enterprise`) and the NVIDIA apt packages (CUDA, cuDNN, NCCL) rather than bundling
-them, so they suit the machine or image they were built for.
-They are built for one interpreter, `-DROBOT_FARM_PYTHON_EXECUTABLE` (default `python3.14`, from
-the deadsnakes PPA on Ubuntu 24.04).
+The wheels link dynamically against `<install_prefix>/lib` and the OS/NVIDIA apt packages rather
+than bundling duplicate shared libraries, so use them on the Ubuntu release and Python minor version
+(`python3.14`) they were built for.
 
-## 🧑‍💻 Developer notes
+### 4.4 Upgrading Pinned OS Images
 
-### Python 3
+#### 4.4.1 Inspect upstream Ubuntu digests
 
-robotFarm uses the system Python 3 by default. To build Python 3 from source instead, pass
-`-DROBOT_FARM_SKIP_Python3ExternalProject:BOOL=OFF` in the [Configure step](#configure-step).
+Print the current multi-architecture manifest digests for Ubuntu 24.04 and Ubuntu 26.04:
 
-### OpenCV
+```bash
+docker buildx imagetools inspect ubuntu:24.04 | grep Digest &&                                     \
+docker buildx imagetools inspect ubuntu:26.04 | grep Digest
+```
 
-- Contrib modules and CUDA features are gated behind
-  `-DROBOT_FARM_OPENCV_WITH_NON_FREE_CONTRIB:BOOL=ON` (off by default): the CUDA features depend
-  on `cudev` from contrib, and contrib carries non-free licensing that you must comply with.
-- CUDA codecs are absent from CUDA 10.0 and later, so the build turns off `cudacodec`.
-- The full flag set is in
-  [externalProjects/OpenCVExternalProject.cmake](externalProjects/OpenCVExternalProject.cmake);
-  read it before assuming a feature is on.
-
-## 📜 License
-
-[MIT](LICENSE).
+Update `OS_IMAGES` in [docker-bake.hcl](docker-bake.hcl) with the new digests; updating an entry
+invalidates `base` and recompiles the superbuild for that Ubuntu release.

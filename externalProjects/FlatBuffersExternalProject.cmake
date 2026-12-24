@@ -1,5 +1,16 @@
+set(FLATBUFFERS_VERSION 25.12.19)
+
+# The Python runtime is pure Python, packed from the same source as flatc.
 robot_farm_add_project(FlatBuffersExternalProject
-  URL "https://github.com/google/flatbuffers/archive/refs/tags/v25.12.19.tar.gz"
+  WHEEL
+  URL "https://github.com/google/flatbuffers/archive/refs/tags/v${FLATBUFFERS_VERSION}.tar.gz"
+  INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
+    COMMAND ${ROBOT_FARM_PACK}
+      --name flatbuffers
+      --version ${FLATBUFFERS_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
+      --pure
+      --root <SOURCE_DIR>/python
+      flatbuffers
   CMAKE_ARGS
     -DFLATBUFFERS_BUILD_SHAREDLIB:BOOL=${BUILD_SHARED_LIBS}
     # Unit tests fail with warnings.

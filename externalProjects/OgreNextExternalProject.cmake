@@ -1,0 +1,24 @@
+#[[ OGRE-Next 2.3 for Gazebo's ogre2 renderer. Pin v2-3 past v2.3.3 for GCC 15 STLAllocator
+    support and headless Vulkan initialization without an X11 monitor. OGRE_USE_NEW_PROJECT_NAME
+    installs under include/OGRE-Next, lib/libOgreNext* and lib/OGRE-Next so OGRE-Next and OGRE 14
+    coexist in one prefix. ]]
+robot_farm_add_project(OgreNextExternalProject
+  SHARED_ONLY
+  URL "https://github.com/OGRECave/ogre-next/archive/fce90a5c8c2ae33815c7d6acf841344726364c50.tar.gz"
+  DEPENDS
+    RapidJSONExternalProject
+  CMAKE_ARGS
+    -DOGRE_USE_NEW_PROJECT_NAME:BOOL=ON
+    -DOGRE_BUILD_COMPONENT_HLMS_PBS:BOOL=ON
+    -DOGRE_BUILD_COMPONENT_HLMS_UNLIT:BOOL=ON
+    -DOGRE_BUILD_COMPONENT_OVERLAY:BOOL=ON
+    -DOGRE_BUILD_COMPONENT_PLANAR_REFLECTIONS:BOOL=ON
+    -DOGRE_BUILD_COMPONENT_SCENE_FORMAT:BOOL=ON
+    -DOGRE_BUILD_RENDERSYSTEM_GL3PLUS:BOOL=ON
+    -DOGRE_BUILD_RENDERSYSTEM_VULKAN:BOOL=ON
+    -DOGRE_GLSUPPORT_USE_EGL_HEADLESS:BOOL=ON
+    -DOGRE_GLSUPPORT_USE_GLX:BOOL=ON
+    -DOGRE_VULKAN_WINDOW_NULL:BOOL=ON
+    -DOGRE_BUILD_SAMPLES2:BOOL=OFF
+    -DOGRE_BUILD_TOOLS:BOOL=OFF
+    -DOGRE_INSTALL_SAMPLES:BOOL=OFF)
