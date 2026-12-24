@@ -85,11 +85,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # One builder, kept between jobs: its volume holds the dockerfile's cache mounts for every branch.
+      # Past 500 GB it deletes the oldest image layers, never those caches.
       - name: setup-buildx
         id: setup-buildx
         uses: docker/setup-buildx-action@v4
-        with:
+        with: &robotfarm-ci
+          name: robotfarm-ci
+          cleanup: false
           driver-opts: image=moby/buildkit:v0.35.2
+          buildkitd-config-inline: |
+            [worker.oci]
+              [[worker.oci.gcpolicy]]
+                filters = ["type==regular"]
+                maxUsedSpace = "500GB"
 
       - name: checkout-permissions
         id: checkout-permissions
@@ -104,6 +113,7 @@ jobs:
           mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
             | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
           PLATFORMS=linux/${{ matrix.arch }} docker buildx bake base                                \
+            --builder robotfarm-ci                                                                  \
             "${nameOverrides[@]}"                                                                   \
             --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
             --metadata-file metadata-linux-${{ matrix.arch }}.json
@@ -195,18 +205,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # One builder, kept between jobs: its volume holds ccache and cargo for every branch. Garbage
-      # collection is off because it would drop them after two idle days.
       - name: setup-buildx
         id: setup-buildx
         uses: docker/setup-buildx-action@v4
-        with:
-          name: robotfarm-ci
-          cleanup: false
-          driver-opts: image=moby/buildkit:v0.35.2
-          buildkitd-config-inline: |
-            [worker.oci]
-              gc = false
+        with: *robotfarm-ci
 
       - name: checkout-permissions
         id: checkout-permissions

@@ -29,6 +29,9 @@ ENV PATH=/usr/local/cuda/bin:${PATH}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
+# Docker's Ubuntu images delete every package apt downloads, which would empty the cache mounts below.
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
+
 # Leave documentation and unused locales out of installed packages.
 COPY <<'CONF' /etc/dpkg/dpkg.cfg.d/01_nodoc
 path-exclude /usr/share/doc/*
@@ -112,10 +115,9 @@ ARG TARGETARCH
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 ENV QEMU_CPU=neoverse-n1
-ENV CCACHE_ID=robotFarm-ccache-${TARGETARCH}
-ENV CARGO_ID=robotFarm-cargo-${TARGETARCH}
-ENV CCACHE_DIR=/var/cache/ccache
-ENV CARGO_HOME=/var/cache/cargo
+# ccache, pip and uv each keep a directory under XDG_CACHE_HOME; cargo needs its own variable.
+ENV XDG_CACHE_HOME=/var/cache/robotFarm
+ENV CARGO_HOME=/var/cache/robotFarm/cargo
 
 # Parallel jobs = min(cores, floor(RAM / 5 GiB)), computed at run time to keep host RAM/cores out of the cache key.
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
@@ -126,8 +128,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     --mount=type=bind,source=patches,target=/tmp/robotFarm-src/patches,ro                                                           \
     --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
     --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
-    --mount=type=cache,target=/var/cache/ccache,id=${CCACHE_ID}                                                                     \
-    --mount=type=cache,target=/var/cache/cargo,id=${CARGO_ID}                                                                       \
+    --mount=type=cache,target=/var/cache/robotFarm,id=robotFarm-${TARGETARCH}                                                       \
     memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&                                           \
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
