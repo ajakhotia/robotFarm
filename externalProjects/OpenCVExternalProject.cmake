@@ -67,7 +67,9 @@ foreach(OPENCV_WHEEL_ALIAS IN LISTS OPENCV_WHEEL_ALIASES)
       --pure)
 endforeach()
 
-# The patch, proposed upstream, accepts CMake's special CUDA architecture values (all, native).
+#[[ The patch accepts CMake's special CUDA architecture values (all, native), as proposed upstream,
+    and keeps GDAL's include directory to imgcodecs: that is <install_prefix>/include, whose protobuf
+    headers would hide the older ones OpenCV bundles for dnn. ]]
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
