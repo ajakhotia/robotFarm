@@ -15,6 +15,8 @@ robot_farm_add_project(VTKExternalProject
     FmtExternalProject
     GdalExternalProject
   CMAKE_ARGS
+    # The bundled ioss takes fmt::format from fmt/core.h, which since fmt 12.2 needs this define.
+    -DCMAKE_CXX_FLAGS:STRING=-DFMT_DEPRECATED_HEAVY_CORE
     # The bundled hdf5 misdetects vasprintf.
     -DH5_HAVE_VASPRINTF:BOOL=OFF
     -DVTK_GROUP_ENABLE_Qt:STRING=WANT
