@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 #
 # Builds these stages, starting from a stock Ubuntu image:
 #
@@ -23,7 +23,8 @@ FROM ${OS_IMAGE} AS base
 
 ARG OS_IMAGE
 ARG TARGETARCH
-ENV CACHE_ID=robotFarm-${OS_IMAGE}-${TARGETARCH}
+# Each operating system and processor architecture keeps its own caches, e.g. robotFarm-ubuntu:26.04-amd64.
+ENV CACHE_ID=robotFarm-${OS_IMAGE%%@*}-${TARGETARCH}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH=/usr/local/cuda/bin:${PATH}
 
@@ -111,7 +112,6 @@ RUN ln -s /usr/lib/llvm-22/lib/clang/22/include/omp.h                           
 # throw-away-deploy: compiles robotFarm into /opt/robotFarm so source and build trees never reach deploy.
 FROM base AS throw-away-deploy
 
-ARG TARGETARCH
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 ENV QEMU_CPU=neoverse-n1
@@ -128,7 +128,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     --mount=type=bind,source=patches,target=/tmp/robotFarm-src/patches,ro                                                           \
     --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
     --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
-    --mount=type=cache,target=/var/cache/robotFarm,id=robotFarm-${TARGETARCH}                                                       \
+    --mount=type=cache,target=/var/cache/robotFarm,id=${CACHE_ID}                                                                   \
     memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&                                           \
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
