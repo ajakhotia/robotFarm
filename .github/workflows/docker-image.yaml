@@ -224,6 +224,7 @@ jobs:
         id: inject-caches
         uses: reproducible-containers/buildkit-cache-dance@v3
         with:
+          skip-extraction: true
           cache-map: |
             {
               "${{ runner.temp }}/ccache-linux-${{ matrix.arch }}": {
@@ -262,6 +263,25 @@ jobs:
           path: metadata-linux-${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 1
+
+      # Replaces the action's own extraction, which needs passwordless sudo. The images are already
+      # pushed, so a failure here only costs the next build its compiler caches.
+      # Each cache mounts at its own path: BuildKit ignores the id when it matches cached layers.
+      - name: extract-caches
+        id: extract-caches
+        continue-on-error: true
+        run: |
+          for cache in ccache cargo; do
+            docker buildx build --file -                                                            \
+              --output "type=local,dest=${{ runner.temp }}/${cache}-linux-${{ matrix.arch }}"       \
+              "$(mktemp --directory)" <<DOCKERFILE
+          FROM ghcr.io/containerd/busybox:latest AS extract
+          RUN --mount=type=cache,target=/var/cache/${cache},id=robotFarm-${cache}-${{ matrix.arch }} \
+              mkdir /extracted && cp -pR /var/cache/${cache}/. /extracted/
+          FROM scratch
+          COPY --from=extract /extracted /
+          DOCKERFILE
+          done
 
 
   test-images:
