@@ -220,29 +220,21 @@ target "image" {
     "org.opencontainers.image.source" = "https://github.com/ajakhotia/robotFarm"
   }
 
-  # Read branch-scoped caches with fallback to main and pre-branch-cache slots;
+  # Read this branch's caches, then the pull request's target branch's, then main's;
   # deploy carries the shared base and throw-away-deploy layers.
-  cache-from = !CACHE_FROM ? [] : concat(
-    flatten([
-      for cached_stage in distinct(["deploy", stage]) : [
-        for platform in (PLATFORMS != "" ? split(",", PLATFORMS) : [
-          "linux/amd64",
-          # "linux/arm64",
-        ]) : [
-          for branch in read_cache_branches() : [
-            "type=registry,ref=${branch_cache_ref(os.name, cached_stage, "ci", branch, platform)}",
-            "type=registry,ref=${branch_cache_ref(os.name, cached_stage, "local", branch, platform)}",
-          ]
+  cache-from = !CACHE_FROM ? [] : flatten([
+    for cached_stage in distinct(["deploy", stage]) : [
+      for platform in (PLATFORMS != "" ? split(",", PLATFORMS) : [
+        "linux/amd64",
+        # "linux/arm64",
+      ]) : [
+        for branch in read_cache_branches() : [
+          "type=registry,ref=${branch_cache_ref(os.name, cached_stage, "ci", branch, platform)}",
+          "type=registry,ref=${branch_cache_ref(os.name, cached_stage, "local", branch, platform)}",
         ]
       ]
-    ]),
-    flatten([
-      for cached_stage in distinct(["deploy", "base", stage]) : [
-        for legacy_slot in ["amd64-arm64", "amd64"] :
-        "type=registry,ref=${CACHE_REGISTRY}/cache/${os.name}/${cached_stage}:${legacy_slot}"
-      ]
-    ]),
-  )
+    ]
+  ])
 
   # Version tags have no branch and skip cache export; mode=max includes intermediate stages.
   cache-to = CI ? (
