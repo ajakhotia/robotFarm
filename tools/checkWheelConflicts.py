@@ -19,7 +19,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from collections import defaultdict
 
@@ -85,6 +84,13 @@ def resolve(python, wheelhouse, consumers, scratch):
     return json.loads(report.read_text())["install"]
 
 
+def download(url, scratch):
+    """Fetches a wheel through pip, which retries dropped connections."""
+    subprocess.run([scratch / "venv" / "bin" / "python", "-m", "pip", "download", "--quiet",
+                    "--no-deps", "--dest", scratch / "downloads", url], check=True)
+    return next((scratch / "downloads").iterdir())
+
+
 def inspect(wheel, scratch, built, loaded, symbols):
     findings = []
     with zipfile.ZipFile(wheel) as archive:
@@ -125,8 +131,7 @@ def main():
             metadata, url = item["metadata"], item["download_info"]["url"]
             if "+robotfarm" in metadata["version"] or not url.endswith(".whl"):
                 continue
-            wheel = scratch / url.rsplit("/", 1)[-1]
-            urllib.request.urlretrieve(url, wheel)
+            wheel = download(url, scratch)
             findings = inspect(wheel, scratch, built, loaded, symbols)
             if findings:
                 conflicts[f"{metadata['name']} {metadata['version']}"] = findings
