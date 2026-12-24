@@ -134,7 +134,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \
     export CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" &&                                                       \
     export JOBS="${jobs}" MAX_JOBS="${jobs}" &&                                                                                     \
-    ccache --set-config=max_size=50G &&                                                                                             \
+    ccache --set-config=max_size=100G &&                                                                                            \
     ccache --zero-stats &&                                                                                                          \
     cmake -S /tmp/robotFarm-src                                                                                                     \
           -B /tmp/robotFarm-build                                                                                                   \
