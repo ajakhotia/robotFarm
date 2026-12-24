@@ -119,7 +119,7 @@ ENV QEMU_CPU=neoverse-n1
 ENV XDG_CACHE_HOME=/var/cache/robotFarm
 ENV CARGO_HOME=/var/cache/robotFarm/cargo
 
-# Parallel jobs = min(cores, floor(RAM / 5 GiB)), computed at run time to keep host RAM/cores out of the cache key.
+# Parallel jobs = min(cores, round(RAM / 4 GiB)), computed at run time to keep host RAM/cores out of the cache key.
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
     --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
     --mount=type=bind,source=systemDependencies.json,target=/tmp/robotFarm-src/systemDependencies.json,ro                           \
@@ -129,7 +129,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
     --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
     --mount=type=cache,target=/var/cache/robotFarm,id=${CACHE_ID}                                                                   \
-    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&                                           \
+    memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&                                         \
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \

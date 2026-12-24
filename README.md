@@ -294,10 +294,10 @@ sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependen
 
 - `<build_dir>` -> Same build directory passed to `cmake --preset gnu-shared` above.
 
-Compile and install into `<install_prefix>`, capping inner compile jobs to one per 5 GiB of RAM:
+Compile and install into `<install_prefix>`, capping inner compile jobs to one per 4 GiB of RAM:
 
 ```bash
-memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&               \
+memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&             \
 cores=$(nproc) &&                                                                                   \
 jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                              \
 jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                  \

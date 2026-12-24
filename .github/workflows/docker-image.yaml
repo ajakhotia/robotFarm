@@ -86,7 +86,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # One builder, kept between jobs: its volume holds the dockerfile's cache mounts for every branch.
-      # Past 500 GB it deletes the oldest image layers, never those caches.
+      # The machine's own buildkitd.default.toml sets its disk cap and how much it builds at once.
       - name: setup-buildx
         id: setup-buildx
         uses: docker/setup-buildx-action@v4
@@ -94,11 +94,6 @@ jobs:
           name: robotfarm-ci
           cleanup: false
           driver-opts: image=moby/buildkit:v0.35.2
-          buildkitd-config-inline: |
-            [worker.oci]
-              [[worker.oci.gcpolicy]]
-                filters = ["type==regular"]
-                maxUsedSpace = "500GB"
 
       - name: checkout-permissions
         id: checkout-permissions
