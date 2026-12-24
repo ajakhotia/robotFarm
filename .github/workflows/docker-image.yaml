@@ -222,6 +222,7 @@ jobs:
           mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
             | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
           PLATFORMS=linux/${{ matrix.arch }} docker buildx bake deploy                              \
+            --builder robotfarm-ci                                                                  \
             "${nameOverrides[@]}"                                                                   \
             --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
             --metadata-file metadata-linux-${{ matrix.arch }}.json
