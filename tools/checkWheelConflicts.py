@@ -2,6 +2,7 @@
 library robotFarm provides.
 
 Each consumer is resolved, dependencies included, against the wheelhouse and its constraints.
+pip resolves here because its choice between those wheels and PyPI's is what is under test.
 Every resolved wheel that robotFarm did not build is then inspected against what robotFarm ships,
 the prefix's libraries and the contents of its wheels; a conflict is a shared object that
 

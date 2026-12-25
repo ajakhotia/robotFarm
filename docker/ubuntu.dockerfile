@@ -85,6 +85,7 @@ RUN if [[ "$(. /etc/os-release && echo "${VERSION_ID}")" == 24.04 ]]; then      
       git config --system http.version HTTP/1.1;                                                   \
     fi
 
+# Make the newest installed GCC the default compiler.
 RUN gnu=$(ls /usr/bin | grep -E '^gcc-[0-9]+$' | sort -V | tail -n 1 | cut -d- -f2) &&            \
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${gnu} 100                         \
       --slave /usr/bin/g++ g++ /usr/bin/g++-${gnu}                                                 \
@@ -92,12 +93,13 @@ RUN gnu=$(ls /usr/bin | grep -E '^gcc-[0-9]+$' | sort -V | tail -n 1 | cut -d- -
     update-alternatives --install /usr/bin/cc cc /usr/bin/gcc 100 &&                               \
     update-alternatives --install /usr/bin/c++ c++ /usr/bin/g++ 100
 
+# Make the newest installed Clang the default for the unversioned names.
 RUN llvm=$(ls /usr/bin | grep -E '^clang-[0-9]+$' | sort -V | tail -n 1 | cut -d- -f2) &&         \
     update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${llvm} 100                  \
       --slave /usr/bin/clang++ clang++ /usr/bin/clang++-${llvm}                                    \
       --slave /usr/bin/flang flang /usr/bin/flang-${llvm}
 
-# Zenoh needs a newer Rust than Ubuntu 24.04's 1.75, so that release installs a versioned one.
+# Make the versioned Rust the default on Ubuntu 24.04, whose own 1.75 is too old for Zenoh.
 RUN rust=$(ls /usr/bin | grep -E '^rustc-1\.[0-9]+$' | sort -V | tail -n 1 | cut -d- -f2 || true) && \
     if [[ -n "${rust}" ]]; then                                                                    \
       update-alternatives --install /usr/bin/rustc rustc /usr/bin/rustc-${rust} 100 &&             \
@@ -108,6 +110,9 @@ RUN rust=$(ls /usr/bin | grep -E '^rustc-1\.[0-9]+$' | sort -V | tail -n 1 | cut
 RUN ln -s /usr/lib/llvm-22/lib/clang/22/include/omp.h                                              \
           /usr/lib/llvm-21/lib/clang/21/include/omp.h
 
+# Add uv, which builds and installs the Python wheels here and in consumers' images.
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
+
 
 # throw-away-deploy: compiles robotFarm into /opt/robotFarm so source and build trees never reach deploy.
 FROM base AS throw-away-deploy
@@ -115,19 +120,23 @@ FROM base AS throw-away-deploy
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 ENV QEMU_CPU=neoverse-n1
-# ccache, pip and uv each keep a directory under XDG_CACHE_HOME; cargo needs its own variable.
+# ccache and uv each keep a directory under XDG_CACHE_HOME; cargo needs its own variable.
 ENV XDG_CACHE_HOME=/var/cache/robotFarm
 ENV CARGO_HOME=/var/cache/robotFarm/cargo
+# The cache mount is a separate file system, which uv cannot hard-link from.
+ENV UV_LINK_MODE=copy
 
+# Compile every library and wheel, then drop the build tree.
 # Parallel jobs = min(cores, round(RAM / 4 GiB)), computed at run time to keep host RAM/cores out of the cache key.
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
     --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
+    --mount=type=bind,source=pyproject.toml,target=/tmp/robotFarm-src/pyproject.toml,ro                                             \
     --mount=type=bind,source=systemDependencies.json,target=/tmp/robotFarm-src/systemDependencies.json,ro                           \
     --mount=type=bind,source=cmake,target=/tmp/robotFarm-src/cmake,ro                                                               \
     --mount=type=bind,source=externalProjects,target=/tmp/robotFarm-src/externalProjects,ro                                         \
     --mount=type=bind,source=patches,target=/tmp/robotFarm-src/patches,ro                                                           \
     --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
-    --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
+    --mount=type=bind,source=external/infraCommons/tools/extractDependencies.sh,target=/tmp/robotFarm-src/external/infraCommons/tools/extractDependencies.sh,ro \
     --mount=type=cache,target=/var/cache/robotFarm,id=${CACHE_ID}                                                                   \
     memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&                                         \
     cores=$(nproc) &&                                                                                                               \
@@ -147,12 +156,15 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
           ${CUDA_ARCHITECTURES:+-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}} &&                                                \
     cmake --build /tmp/robotFarm-build --parallel 1 &&                                                                              \
     ccache --show-stats &&                                                                                                          \
+    uv cache prune &&                                                                                                               \
     rm -rf /tmp/robotFarm-build
 
 
 # deploy: /opt/robotFarm installed onto base, ready for downstream consumers.
 FROM base AS deploy
 
+# Let CMake find robotFarm's packages without further options.
 ENV CMAKE_PREFIX_PATH=/opt/robotFarm
 
+# Copy in the finished libraries and wheels.
 COPY --from=throw-away-deploy /opt/robotFarm /opt/robotFarm

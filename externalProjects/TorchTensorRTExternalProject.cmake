@@ -13,7 +13,7 @@ robot_farm_add_project(TorchTensorRTExternalProject
       BUILD_VERSION=${TORCHTENSORRT_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
       PYTHON_ONLY=1
       RELEASE=1
-    ${ROBOT_FARM_PYTHON} -m build --wheel --no-isolation --skip-dependency-check --outdir <BINARY_DIR>/dist <SOURCE_DIR>
+    ${ROBOT_FARM_UV_BUILD} --out-dir <BINARY_DIR>/dist <SOURCE_DIR>
       -C--build-option=--dlfw
   INSTALL_COMMAND ""
   DEPENDS

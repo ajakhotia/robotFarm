@@ -14,7 +14,7 @@ robot_farm_add_project(TorchVisionExternalProject
       CUDAHOSTCXX=${CMAKE_CUDA_HOST_COMPILER}
       FORCE_CUDA=1
       "TORCH_CUDA_ARCH_LIST=${ROBOT_FARM_TORCH_CUDA_ARCH_LIST}"
-    ${ROBOT_FARM_PYTHON} -m build --wheel --no-isolation --outdir <BINARY_DIR>/dist <SOURCE_DIR>
+    ${ROBOT_FARM_UV_BUILD} --out-dir <BINARY_DIR>/dist <SOURCE_DIR>
   INSTALL_COMMAND ""
   DEPENDS
     PyTorchExternalProject)

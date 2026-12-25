@@ -1,8 +1,10 @@
 #[[ Python bindings build with the interpreter of one throwaway venv in the build tree, which
-    holds the build tooling (cmake/pythonBuildRequirements.txt) and every wheel built so far.
+    holds the build tooling (the build group of pyproject.toml) and every wheel built so far.
     Each wheel is published to the wheelhouse, a flat directory that pip (--find-links) and uv
     (a flat index) install from. Wheels carry the PyPI name downstream packages depend on and
     the upstream version with the local label +robotfarm. ]]
+find_program(ROBOT_FARM_UV uv REQUIRED
+  DOC "uv, which creates the build venv, builds wheels and installs them")
 set(ROBOT_FARM_PYTHON_VENV ${CMAKE_BINARY_DIR}/PythonBuildVenv/venv)
 set(ROBOT_FARM_PYTHON ${ROBOT_FARM_PYTHON_VENV}/bin/python)
 set(ROBOT_FARM_WHEELHOUSE ${CMAKE_INSTALL_PREFIX}/share/robotFarm/wheels)
@@ -13,12 +15,13 @@ set(ROBOT_FARM_WHEELHOUSE_TOOL ${CMAKE_CURRENT_LIST_DIR}/wheelhouse.py)
 set(ROBOT_FARM_INSTALL ${CMAKE_COMMAND} --build <BINARY_DIR> --target install)
 set(ROBOT_FARM_PACK ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack --outdir <BINARY_DIR>/dist)
 set(ROBOT_FARM_ADOPT ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} adopt --outdir <BINARY_DIR>/dist)
-# Builds the wheel of a Python source tree into <BINARY_DIR>/upstream, for ROBOT_FARM_ADOPT. The
-# venv's bin leads PATH, where backends such as maturin look for their tools.
+# Builds the wheel of a Python source tree with the build venv's tools.
+set(ROBOT_FARM_UV_BUILD ${ROBOT_FARM_UV} build --wheel --no-build-isolation --python ${ROBOT_FARM_PYTHON})
+# The same, into <BINARY_DIR>/upstream for ROBOT_FARM_ADOPT. The venv's bin leads PATH, where
+# backends such as maturin look for their tools.
 set(ROBOT_FARM_BUILD_WHEEL ${CMAKE_COMMAND} -E env
   --modify PATH=path_list_prepend:${ROBOT_FARM_PYTHON_VENV}/bin
-  ${ROBOT_FARM_PYTHON} -m build --wheel --no-isolation --skip-dependency-check
-  --outdir <BINARY_DIR>/upstream)
+  ${ROBOT_FARM_UV_BUILD} --out-dir <BINARY_DIR>/upstream)
 
 # Every project finds this interpreter and the venv's pybind11, so each binding is built for the
 # wheels' Python; the interpreter under the names FindPython3, FindPython and FindPythonInterp read.
