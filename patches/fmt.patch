@@ -1,0 +1,15 @@
+--- a/include/fmt/base.h
++++ b/include/fmt/base.h
+@@ -481,10 +481,10 @@
+ 
+ // Extracts a reference to the container from *insert_iterator.
+ template <typename OutputIt>
+-inline FMT_CONSTEXPR auto get_container(OutputIt it) ->
++inline FMT_CONSTEXPR20 auto get_container(OutputIt it) ->
+     typename OutputIt::container_type& {
+   struct accessor : OutputIt {
+-    constexpr accessor(OutputIt base) : OutputIt(base) {}
++    FMT_CONSTEXPR20 accessor(OutputIt base) : OutputIt(base) {}
+     using OutputIt::container;
+   };
+   return *accessor(it).container;

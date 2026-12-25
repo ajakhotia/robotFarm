@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 #
 # Builds these stages, starting from a stock Ubuntu image:
 #
@@ -23,11 +23,15 @@ FROM ${OS_IMAGE} AS base
 
 ARG OS_IMAGE
 ARG TARGETARCH
-ENV CACHE_ID=robotFarm-${OS_IMAGE}-${TARGETARCH}
+# Each operating system and processor architecture keeps its own caches, e.g. robotFarm-ubuntu:26.04-amd64.
+ENV CACHE_ID=robotFarm-${OS_IMAGE%%@*}-${TARGETARCH}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH=/usr/local/cuda/bin:${PATH}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Docker's Ubuntu images delete every package apt downloads, which would empty the cache mounts below.
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
 
 # Leave documentation and unused locales out of installed packages.
 COPY <<'CONF' /etc/dpkg/dpkg.cfg.d/01_nodoc
@@ -108,16 +112,14 @@ RUN ln -s /usr/lib/llvm-22/lib/clang/22/include/omp.h                           
 # throw-away-deploy: compiles robotFarm into /opt/robotFarm so source and build trees never reach deploy.
 FROM base AS throw-away-deploy
 
-ARG TARGETARCH
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 ENV QEMU_CPU=neoverse-n1
-ENV CCACHE_ID=robotFarm-ccache-${TARGETARCH}
-ENV CARGO_ID=robotFarm-cargo-${TARGETARCH}
-ENV CCACHE_DIR=/var/cache/ccache
-ENV CARGO_HOME=/var/cache/cargo
+# ccache, pip and uv each keep a directory under XDG_CACHE_HOME; cargo needs its own variable.
+ENV XDG_CACHE_HOME=/var/cache/robotFarm
+ENV CARGO_HOME=/var/cache/robotFarm/cargo
 
-# Parallel jobs = min(cores, floor(RAM / 5 GiB)), computed at run time to keep host RAM/cores out of the cache key.
+# Parallel jobs = min(cores, round(RAM / 4 GiB)), computed at run time to keep host RAM/cores out of the cache key.
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
     --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
     --mount=type=bind,source=systemDependencies.json,target=/tmp/robotFarm-src/systemDependencies.json,ro                           \
@@ -126,19 +128,19 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     --mount=type=bind,source=patches,target=/tmp/robotFarm-src/patches,ro                                                           \
     --mount=type=bind,source=external/infraCommons/cmake,target=/tmp/robotFarm-src/external/infraCommons/cmake,ro                   \
     --mount=type=bind,source=external/infraCommons/tools,target=/tmp/robotFarm-src/external/infraCommons/tools,ro                   \
-    --mount=type=cache,target=/var/cache/ccache,id=${CCACHE_ID}                                                                     \
-    --mount=type=cache,target=/var/cache/cargo,id=${CARGO_ID}                                                                       \
-    memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&                                           \
+    --mount=type=cache,target=/var/cache/robotFarm,id=${CACHE_ID}                                                                   \
+    memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&                                         \
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \
     export CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" &&                                                       \
     export JOBS="${jobs}" MAX_JOBS="${jobs}" &&                                                                                     \
-    ccache --set-config=max_size=50G &&                                                                                             \
+    ccache --set-config=max_size=100G &&                                                                                            \
     ccache --zero-stats &&                                                                                                          \
     cmake -S /tmp/robotFarm-src                                                                                                     \
           -B /tmp/robotFarm-build                                                                                                   \
           --preset gnu-shared                                                                                                       \
+          -DROBOT_FARM_DOWNLOAD_DIR=/var/cache/robotFarm/downloads                                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                    \
           ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                 \

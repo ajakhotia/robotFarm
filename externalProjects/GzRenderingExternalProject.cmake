@@ -2,6 +2,7 @@
 robot_farm_add_project(GzRenderingExternalProject
   SHARED_ONLY
   URL "https://github.com/gazebosim/gz-rendering/archive/refs/tags/gz-rendering10_10.0.2.tar.gz"
+  URL_HASH SHA256=a19a773c09f96b1eab80b336cc39ec09a49107a3c355f13b867b68863378702c
   DEPENDS
     GzCmakeExternalProject
     GzCommonExternalProject

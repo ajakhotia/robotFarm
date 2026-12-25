@@ -11,6 +11,7 @@ robot_farm_add_project(Open3DExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/isl-org/Open3D/archive/refs/tags/v${OPEN3D_VERSION}.tar.gz"
+  URL_HASH SHA256=66a8ff94cf3f641d77a2b885ef7bdc8e7a4e6c0fa689458d559d3f6d771feef4
   PATCH open3d.patch
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
     COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target pip-package
@@ -22,6 +23,9 @@ robot_farm_add_project(Open3DExternalProject
       <BINARY_DIR>/lib/python_package/pip_package
   DEPENDS
     AssimpExternalProject
+    Eigen3ExternalProject
+    FmtExternalProject
+    MsgpackCxxExternalProject
     VTKExternalProject
   CMAKE_ARGS
     -DBUILD_CUDA_MODULE:BOOL=ON
@@ -32,6 +36,7 @@ robot_farm_add_project(Open3DExternalProject
     -DUSE_SYSTEM_BLAS:BOOL=ON
     -DUSE_SYSTEM_CURL:BOOL=ON
     -DUSE_SYSTEM_EIGEN3:BOOL=ON
+    -DUSE_SYSTEM_FMT:BOOL=ON
     -DUSE_SYSTEM_JPEG:BOOL=ON
     -DUSE_SYSTEM_JSONCPP:BOOL=ON
     -DUSE_SYSTEM_LIBLZF:BOOL=ON

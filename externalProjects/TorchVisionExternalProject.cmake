@@ -5,6 +5,7 @@ robot_farm_add_project(TorchVisionExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/pytorch/vision/archive/refs/tags/v${TORCHVISION_VERSION}.tar.gz"
+  URL_HASH SHA256=6239575329eb0149ff7a7f5cabfab254129f758961afdba650aab37276d8196d
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ${CMAKE_COMMAND} -E env
       BUILD_VERSION=${TORCHVISION_VERSION}+${ROBOT_FARM_WHEEL_LABEL}

@@ -1,5 +1,8 @@
 include(ExternalProject)
 
+set(ROBOT_FARM_DOWNLOAD_DIR "" CACHE PATH
+  "Keeps source archives here, one directory per project, for later builds [Default: the build directory]")
+
 ## Declares an external project of this super build: its pinned source, the projects it
 ## builds on, and what it needs beyond the forwarded cache arguments.
 ##
@@ -8,7 +11,7 @@ include(ExternalProject)
 ##     [SHARED_ONLY]
 ##     [SKIP_BY_DEFAULT]
 ##     [WHEEL]
-##     [URL <url> | GIT_REPOSITORY <repository> GIT_TAG <tag>]
+##     [URL <url> URL_HASH <algorithm>=<hash> | GIT_REPOSITORY <repository> GIT_TAG <tag>]
 ##     [PATCH <file>]
 ##     [<externalproject_add argument>...]
 ##     [DEPENDS <project>...]
@@ -26,6 +29,8 @@ include(ExternalProject)
 ##   once it installs, they are published to the wheelhouse (see robotFarmPython.cmake).
 ##
 ## Every project builds after the build venv, whose interpreter it is configured to find.
+## @param URL_HASH Checked only for the default pin. An archive with a hash is downloaded under
+##   retries, and not at all when ROBOT_FARM_DOWNLOAD_DIR already holds it.
 ## @param PATCH A file under patches/, applied only to the default pin.
 ## @param DEPENDS Projects that build first; the recipe of each one not yet declared is included.
 ## @param CMAKE_ARGS Follows the forwarded cache arguments.
@@ -42,7 +47,7 @@ function(robot_farm_add_project RFAP_NAME)
   endif()
 
   set(OPTIONS_ARGUMENTS SHARED_ONLY SKIP_BY_DEFAULT WHEEL)
-  set(SINGLE_VALUE_ARGUMENTS URL GIT_REPOSITORY GIT_TAG PATCH)
+  set(SINGLE_VALUE_ARGUMENTS URL URL_HASH GIT_REPOSITORY GIT_TAG PATCH)
   set(MULTI_VALUE_ARGUMENTS DEPENDS CMAKE_ARGS)
 
   # PARSE_ARGV keeps empty values, such as CONFIGURE_COMMAND "", that ${ARGN} would drop.
@@ -72,6 +77,7 @@ function(robot_farm_add_project RFAP_NAME)
   endif()
 
   set(RFAP_SOURCE "")
+  set(RFAP_HASH "")
   set(RFAP_PATCH "")
   if(RFAP_PARAM_URL OR RFAP_PARAM_GIT_REPOSITORY)
     if(RFAP_PARAM_URL)
@@ -88,6 +94,19 @@ function(robot_farm_add_project RFAP_NAME)
     set(RFAP_SOURCE ${RFAP_PIN_KEY} ${${RFAP_PIN_ENTRY}})
     if(RFAP_PARAM_GIT_REPOSITORY)
       list(PREPEND RFAP_SOURCE GIT_REPOSITORY ${RFAP_PARAM_GIT_REPOSITORY})
+    endif()
+
+    if(RFAP_PARAM_URL)
+      set(RFAP_DOWNLOAD_DIR ${CMAKE_BINARY_DIR}/${RFAP_SHORT_NAME}/download)
+      if(ROBOT_FARM_DOWNLOAD_DIR)
+        set(RFAP_DOWNLOAD_DIR ${ROBOT_FARM_DOWNLOAD_DIR}/${RFAP_SHORT_NAME})
+      endif()
+      get_filename_component(RFAP_ARCHIVE ${${RFAP_PIN_ENTRY}} NAME)
+      list(APPEND RFAP_SOURCE DOWNLOAD_DIR ${RFAP_DOWNLOAD_DIR} DOWNLOAD_NAME ${RFAP_ARCHIVE})
+    endif()
+    if(RFAP_PARAM_URL_HASH AND "${${RFAP_PIN_ENTRY}}" STREQUAL "${RFAP_DEFAULT_PIN}")
+      set(RFAP_HASH ${RFAP_PARAM_URL_HASH})
+      list(APPEND RFAP_SOURCE URL_HASH ${RFAP_HASH})
     endif()
 
     # ExternalProject fetches submodules once; the patch step fetches them under retries instead.
@@ -129,6 +148,20 @@ function(robot_farm_add_project RFAP_NAME)
 
     # Quoted, so the empty values survive into externalproject_add.
     externalproject_add(${RFAP_NAME} "${RFAP_ARGUMENTS}")
+
+    # Runs before ExternalProject's own download, which then finds the verified archive in place.
+    if(RFAP_HASH)
+      externalproject_add_step(${RFAP_NAME} fetch
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/retry.cmake --
+          ${CMAKE_COMMAND}
+          -DFETCH_URL=${${RFAP_PIN_ENTRY}}
+          -DFETCH_FILE=${RFAP_DOWNLOAD_DIR}/${RFAP_ARCHIVE}
+          -DFETCH_HASH=${RFAP_HASH}
+          -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/fetchArchive.cmake
+        DEPENDEES mkdir
+        DEPENDERS download
+        INDEPENDENT TRUE)
+    endif()
 
     if(RFAP_PARAM_WHEEL)
       externalproject_add_step(${RFAP_NAME} wheel

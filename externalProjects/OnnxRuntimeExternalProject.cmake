@@ -19,13 +19,12 @@ robot_farm_add_project(OnnxRuntimeExternalProject
   URL ${ONNXRUNTIME_WHEEL_URL}
   URL_HASH SHA256=${ONNXRUNTIME_WHEEL_HASH}
   DOWNLOAD_NO_EXTRACT TRUE
-  DOWNLOAD_DIR ${CMAKE_BINARY_DIR}/OnnxRuntime/wheel
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ${ROBOT_FARM_ADOPT}
     --name onnxruntime
     --upstream-name onnxruntime-gpu
     --version ${ONNXRUNTIME_WHEEL_VERSION}
-    ${CMAKE_BINARY_DIR}/OnnxRuntime/wheel
+    <DOWNLOADED_FILE>
   COMMAND ${ROBOT_FARM_PACK}
     --name onnxruntime-gpu
     --version ${ONNXRUNTIME_WHEEL_VERSION}

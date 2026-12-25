@@ -6,6 +6,7 @@ set(OPENCV_VERSION 5.1.0)
 
 robot_farm_add_project(OpenCVContribExternalProject
   URL "https://github.com/opencv/opencv_contrib/archive/refs/tags/${OPENCV_VERSION}.tar.gz"
+  URL_HASH SHA256=6aee68285f0e7b7bf77d3656bc6568820c6f15704860fc0922def357d40ebeff
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ""
   INSTALL_COMMAND "")
@@ -66,11 +67,14 @@ foreach(OPENCV_WHEEL_ALIAS IN LISTS OPENCV_WHEEL_ALIASES)
       --pure)
 endforeach()
 
-# The patch, proposed upstream, accepts CMake's special CUDA architecture values (all, native).
+#[[ The patch accepts CMake's special CUDA architecture values (all, native), as proposed upstream,
+    and keeps GDAL's include directory to imgcodecs: that is <install_prefix>/include, whose protobuf
+    headers would hide the older ones OpenCV bundles for dnn. ]]
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
   URL "https://github.com/opencv/opencv/archive/refs/tags/${OPENCV_VERSION}.tar.gz"
+  URL_HASH SHA256=638c1dae7e37e45afea21aa217dc667ad7cf57acc66cdf652c074f1e0e5ad6d2
   PATCH opencv.patch
   INSTALL_COMMAND ${ROBOT_FARM_INSTALL}
     COMMAND ${ROBOT_FARM_PACK}
@@ -83,8 +87,10 @@ robot_farm_add_project(OpenCVExternalProject
   DEPENDS
     CeresSolverExternalProject
     Eigen3ExternalProject
+    GdalExternalProject
     GFlagsExternalProject
     GlogExternalProject
+    LibavifExternalProject
     OgreExternalProject
     OpenCVContribExternalProject
     ProtobufExternalProject

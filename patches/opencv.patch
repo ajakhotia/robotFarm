@@ -38,3 +38,13 @@
    unset(CUDA_GENERATION CACHE)
  endfunction()
  
+--- a/cmake/OpenCVFindLibsGrfmt.cmake
++++ b/cmake/OpenCVFindLibsGrfmt.cmake
+@@ -393,7 +393,6 @@
+         ocv_clear_vars(GDAL_VERSION GDAL_LIBRARIES)
+     else()
+         set(HAVE_GDAL YES)
+-        ocv_include_directories(${GDAL_INCLUDE_DIR})
+ 
+         # GDAL_VERSION requires CMake 3.14 or later, if not found, GDAL_RELEASE_NAME is used instead.
+         # See https://cmake.org/cmake/help/latest/module/FindGDAL.html

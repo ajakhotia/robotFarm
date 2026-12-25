@@ -12,8 +12,8 @@
     },
     {
       "group": "ArduPilotExternalProject",
-      "ubuntu:24.04": "liblttng-ust-dev python3-dev python3-empy python3-lxml python3-pexpect",
-      "ubuntu:26.04": "liblttng-ust-dev python3-dev python3-empy python3-lxml python3-pexpect"
+      "ubuntu:24.04": "liblttng-ust-dev python3 python3-empy python3-lxml python3-pexpect",
+      "ubuntu:26.04": "liblttng-ust-dev python3 python3-empy python3-lxml python3-pexpect"
     },
     {
       "group": "ArduPilotGazeboExternalProject",
@@ -22,13 +22,28 @@
     },
     {
       "group": "BoostExternalProject",
-      "ubuntu:24.04": "mpi-default-dev python3-dev python3-numpy python-is-python3",
-      "ubuntu:26.04": "mpi-default-dev python3-dev python3-numpy python-is-python3"
+      "ubuntu:24.04": "mpi-default-dev python-is-python3",
+      "ubuntu:26.04": "mpi-default-dev python-is-python3"
     },
     {
       "group": "CeresSolverExternalProject",
       "ubuntu:24.04": "libmetis-dev",
       "ubuntu:26.04": "libmetis-dev"
+    },
+    {
+      "group": "DartExternalProject",
+      "ubuntu:24.04": "libbullet-dev libccd-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev",
+      "ubuntu:26.04": "libbullet-dev libccd-dev liboctomap-dev libode-dev libtinyxml2-dev liburdfdom-dev"
+    },
+    {
+      "group": "FclExternalProject",
+      "ubuntu:24.04": "libccd-dev liboctomap-dev",
+      "ubuntu:26.04": "libccd-dev liboctomap-dev"
+    },
+    {
+      "group": "GdalExternalProject",
+      "ubuntu:24.04": "default-libmysqlclient-dev libarmadillo-dev libblosc-dev libcfitsio-dev libcurl4-openssl-dev libdeflate-dev libexpat1-dev libfreexl-dev libfyba-dev libgeos-dev libgeotiff-dev libgif-dev libhdf4-alt-dev libhdf5-dev libheif-dev libjpeg-dev libjson-c-dev liblz4-dev liblzma-dev libnetcdf-dev libogdi-dev libopenjp2-7-dev libpcre2-dev libpng-dev libpoppler-private-dev libpq-dev libproj-dev libqhull-dev libspatialite-dev libsqlite3-dev libtiff-dev libwebp-dev libxerces-c-dev libxml2-dev libzstd-dev unixodbc-dev zlib1g-dev",
+      "ubuntu:26.04": "default-libmysqlclient-dev libarchive-dev libarmadillo-dev libblosc-dev libcfitsio-dev libcurl4-openssl-dev libdeflate-dev libexpat1-dev libfreexl-dev libfyba-dev libgeos-dev libgeotiff-dev libgif-dev libhdf4-dev libhdf5-dev libheif-dev libjpeg-dev libjson-c-dev libjxl-dev liblz4-dev liblzma-dev libmuparser-dev libnetcdf-dev libopenjp2-7-dev libpcre2-dev libpng-dev libpoppler-private-dev libpq-dev libproj-dev libqhull-dev libspatialite-dev libsqlite3-dev libtiff-dev libwebp-dev libxerces-c-dev libxml2-dev libzstd-dev unixodbc-dev zlib1g-dev"
     },
     {
       "group": "GlogExternalProject",
@@ -47,8 +62,8 @@
     },
     {
       "group": "GzCommonExternalProject",
-      "ubuntu:24.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev",
-      "ubuntu:26.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libgdal-dev libswscale-dev libtinyxml2-dev uuid-dev"
+      "ubuntu:24.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libswscale-dev libtinyxml2-dev uuid-dev",
+      "ubuntu:26.04": "libavcodec-dev libavdevice-dev libavformat-dev libavutil-dev libswscale-dev libtinyxml2-dev uuid-dev"
     },
     {
       "group": "GzFuelToolsExternalProject",
@@ -67,18 +82,18 @@
     },
     {
       "group": "GzMathExternalProject",
-      "ubuntu:24.04": "pybind11-dev python3-dev ruby-dev",
-      "ubuntu:26.04": "pybind11-dev python3-dev ruby-dev"
+      "ubuntu:24.04": "ruby-dev",
+      "ubuntu:26.04": "ruby-dev"
     },
     {
       "group": "GzMsgsExternalProject",
-      "ubuntu:24.04": "libtinyxml2-dev python3-protobuf",
-      "ubuntu:26.04": "libtinyxml2-dev python3-protobuf"
+      "ubuntu:24.04": "libtinyxml2-dev",
+      "ubuntu:26.04": "libtinyxml2-dev"
     },
     {
       "group": "GzPhysicsExternalProject",
-      "ubuntu:24.04": "libbenchmark-dev libbullet-dev libdart-collision-bullet-dev libdart-collision-ode-dev libdart-dev libdart-external-ikfast-dev libdart-external-odelcpsolver-dev libdart-utils-dev libdart-utils-urdf-dev",
-      "ubuntu:26.04": "libbenchmark-dev libbullet-dev libdart-collision-bullet-dev libdart-collision-ode-dev libdart-dev libdart-external-ikfast-dev libdart-external-odelcpsolver-dev libdart-utils-dev libdart-utils-urdf-dev"
+      "ubuntu:24.04": "libbenchmark-dev libbullet-dev",
+      "ubuntu:26.04": "libbenchmark-dev libbullet-dev"
     },
     {
       "group": "GzRenderingExternalProject",
@@ -87,8 +102,8 @@
     },
     {
       "group": "GzSimExternalProject",
-      "ubuntu:24.04": "binutils binutils-dev freeglut3-dev libbenchmark-dev libdw-dev libdwarf-dev libfreeimage-dev libglew-dev libtinyxml2-dev libwebsockets-dev libxi-dev libxmu-dev pybind11-dev python3-dev qml6-module-qt-labs-folderlistmodel qml6-module-qt-labs-settings qml6-module-qt5compat-graphicaleffects qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qt6-5compat-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev uuid-dev",
-      "ubuntu:26.04": "binutils binutils-dev freeglut3-dev libbenchmark-dev libdw-dev libdwarf-dev libfreeimage-dev libglew-dev libtinyxml2-dev libwebsockets-dev libxi-dev libxmu-dev pybind11-dev python3-dev qml6-module-qt-labs-folderlistmodel qml6-module-qt-labs-settings qml6-module-qt5compat-graphicaleffects qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qt6-5compat-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev uuid-dev"
+      "ubuntu:24.04": "binutils binutils-dev freeglut3-dev libbenchmark-dev libdw-dev libdwarf-dev libfreeimage-dev libglew-dev libtinyxml2-dev libwebsockets-dev libxi-dev libxmu-dev qml6-module-qt-labs-folderlistmodel qml6-module-qt-labs-settings qml6-module-qt5compat-graphicaleffects qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qt6-5compat-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev uuid-dev",
+      "ubuntu:26.04": "binutils binutils-dev freeglut3-dev libbenchmark-dev libdw-dev libdwarf-dev libfreeimage-dev libglew-dev libtinyxml2-dev libwebsockets-dev libxi-dev libxmu-dev qml6-module-qt-labs-folderlistmodel qml6-module-qt-labs-settings qml6-module-qt5compat-graphicaleffects qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qt6-5compat-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev uuid-dev"
     },
     {
       "group": "GzToolsExternalProject",
@@ -97,13 +112,18 @@
     },
     {
       "group": "GzTransportExternalProject",
-      "ubuntu:24.04": "cppzmq-dev libsqlite3-dev libzmq3-dev pybind11-dev python3-dev python3-psutil uuid-dev",
-      "ubuntu:26.04": "cppzmq-dev libsqlite3-dev libzmq3-dev pybind11-dev python3-dev python3-psutil uuid-dev"
+      "ubuntu:24.04": "cppzmq-dev libsqlite3-dev libzmq3-dev python3-psutil uuid-dev",
+      "ubuntu:26.04": "cppzmq-dev libsqlite3-dev libzmq3-dev python3-psutil uuid-dev"
     },
     {
       "group": "GzUtilsExternalProject",
       "ubuntu:24.04": "libcli11-dev",
       "ubuntu:26.04": "libcli11-dev"
+    },
+    {
+      "group": "LibavifExternalProject",
+      "ubuntu:24.04": "libaom-dev libdav1d-dev libyuv-dev",
+      "ubuntu:26.04": "libaom-dev libdav1d-dev libyuv-dev"
     },
     {
       "group": "OgreExternalProject",
@@ -122,13 +142,23 @@
     },
     {
       "group": "Open3DExternalProject",
-      "ubuntu:24.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev",
-      "ubuntu:26.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libmsgpack-cxx-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev"
+      "ubuntu:24.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev",
+      "ubuntu:26.04": "cppzmq-dev glslang-tools libcurl4-openssl-dev libegl1-mesa-dev libglu1-mesa-dev libjpeg-dev libjsoncpp-dev liblapacke-dev liblzf-dev libnanoflann-dev libopenblas-dev libpng-dev libqhull-dev libssl-dev libtbb-dev libxcb-shm0 libzmq3-dev libzstd-dev xorg-dev"
     },
     {
       "group": "OpenCVExternalProject",
-      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils",
-      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavif-dev libavutil-dev libdc1394-dev libgdal-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils"
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavutil-dev libdc1394-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libavcodec-dev libavformat-dev libavutil-dev libdc1394-dev libgphoto2-dev libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libhdf5-dev libjpeg-dev libjxl-dev liblapacke-dev libopenexr-dev libopenjp2-7-dev libpng-dev libswresample-dev libswscale-dev libtbb-dev libtesseract-dev libtiff-dev libv4l-dev libwebp-dev qt6-5compat-dev qt6-base-dev v4l-utils"
+    },
+    {
+      "group": "OpenSceneGraphExternalProject",
+      "ubuntu:24.04": "libfontconfig-dev libfreetype-dev libgl-dev libglu1-mesa-dev libjpeg-dev libpng-dev libx11-dev libxinerama-dev libxrandr-dev zlib1g-dev",
+      "ubuntu:26.04": "libfontconfig-dev libfreetype-dev libgl-dev libglu1-mesa-dev libjpeg-dev libpng-dev libx11-dev libxinerama-dev libxrandr-dev zlib1g-dev"
+    },
+    {
+      "group": "PillowExternalProject",
+      "ubuntu:24.04": "libfreetype-dev libharfbuzz-dev libjpeg-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libwebp-dev libxcb1-dev zlib1g-dev",
+      "ubuntu:26.04": "libfreetype-dev libharfbuzz-dev libjpeg-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libwebp-dev libxcb1-dev zlib1g-dev"
     },
     {
       "group": "Python3ExternalProject",
@@ -147,8 +177,8 @@
     },
     {
       "group": "SdformatExternalProject",
-      "ubuntu:24.04": "libtinyxml2-dev liburdfdom-dev pybind11-dev python3-dev",
-      "ubuntu:26.04": "libtinyxml2-dev liburdfdom-dev pybind11-dev python3-dev"
+      "ubuntu:24.04": "libtinyxml2-dev liburdfdom-dev",
+      "ubuntu:26.04": "libtinyxml2-dev liburdfdom-dev"
     },
     {
       "group": "SfmlExternalProject",
@@ -167,8 +197,8 @@
     },
     {
       "group": "VTKExternalProject",
-      "ubuntu:24.04": "libavcodec-dev libavformat-dev libavutil-dev libgdal-dev libgl1-mesa-dev libswresample-dev libswscale-dev libtbb-dev libxt-dev mpi-default-dev python3-dev qt6-base-dev qt6-declarative-dev",
-      "ubuntu:26.04": "libavcodec-dev libavformat-dev libavutil-dev libgdal-dev libgl1-mesa-dev libswresample-dev libswscale-dev libtbb-dev libxt-dev mpi-default-dev python3-dev qt6-base-dev qt6-declarative-dev"
+      "ubuntu:24.04": "libavcodec-dev libavformat-dev libavutil-dev libgl1-mesa-dev libswresample-dev libswscale-dev libtbb-dev libxt-dev mpi-default-dev qt6-base-dev qt6-declarative-dev",
+      "ubuntu:26.04": "libavcodec-dev libavformat-dev libavutil-dev libgl1-mesa-dev libswresample-dev libswscale-dev libtbb-dev libxt-dev mpi-default-dev qt6-base-dev qt6-declarative-dev"
     },
     {
       "group": "ZenohCExternalProject",

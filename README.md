@@ -115,11 +115,12 @@ with zero lock-in) alongside Python 3.14 `+robotfarm` wheels:
 | Domain | Libraries |
 |---|---|
 | Math and optimization | Eigen, Ceres Solver, SuiteSparse, cuDSS |
-| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, Assimp |
+| Vision and graphics | OpenCV (with contrib and CUDA), Open3D, VTK, OGRE, OGRE-Next, OpenSceneGraph, Assimp, libavif |
 | Machine learning | PyTorch, torchvision, Triton, TensorRT, Torch-TensorRT, ONNX, ONNX Runtime |
-| Simulation | Gazebo (`gz-sim` and its libraries), SDFormat, ArduPilot SITL and its Gazebo plugin |
-| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
-| Foundations | Abseil, Boost, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
+| Simulation | Gazebo (`gz-sim` and its libraries), DART, FCL, SDFormat, ArduPilot SITL and its Gazebo plugin |
+| Geospatial | GDAL |
+| Messaging and serialization | Protocol Buffers, FlatBuffers, RapidJSON, msgpack-cxx, Cap'n Proto, Zenoh (C and C++), gSOAP, Oat++ |
+| Foundations | Abseil, Boost, fmt, gflags, glog, GoogleTest, spdlog, nlohmann/json, SFML, Python 3 |
 
 ## 2. One-Time Setup
 
@@ -293,10 +294,10 @@ sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependen
 
 - `<build_dir>` -> Same build directory passed to `cmake --preset gnu-shared` above.
 
-Compile and install into `<install_prefix>`, capping inner compile jobs to one per 5 GiB of RAM:
+Compile and install into `<install_prefix>`, capping inner compile jobs to one per 4 GiB of RAM:
 
 ```bash
-memoryJobs=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / (5 * 1024 * 1024) )) &&               \
+memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&             \
 cores=$(nproc) &&                                                                                   \
 jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                              \
 jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                  \
@@ -518,6 +519,8 @@ automatically to every external project. Superbuild-specific knobs:
   system `python3.14`.
 - `-DROBOT_FARM_PYTHON_EXECUTABLE=/path/to/python3.14` -> Override the Python interpreter all
   wheel-producing recipes target (defaults to `python3.14`).
+- `-DROBOT_FARM_DOWNLOAD_DIR=<dir>` -> Keep downloaded source archives in `<dir>`, so later builds
+  reuse them (defaults to the build directory).
 - `-DOPENCV_ENABLE_NONFREE=ON` -> Enable OpenCV's patent-encumbered algorithms (check their
   licences before distributing).
 - `-DROBOT_FARM_<NAME>_URL=<url>` (or `_GIT_TAG`) -> Override the upstream source archive or Git ref
@@ -540,6 +543,8 @@ Every library with Python bindings also installs a wheel under
 | `tensorrt`, `torch-tensorrt`, `onnxruntime`, `onnx` | TensorRT Python bindings, Torch-TensorRT, Microsoft's `onnxruntime-gpu`, ONNX |
 | `opencv-python`, `vtk`, `open3d`, `ogre-python` | OpenCV `cv2`, VTK, headless Open3D, OGRE 14 |
 | `gz-math9`, `gz-msgs12`, `gz-transport15`, `gz-sim10`, `sdformat16` | Gazebo Jetty Python bindings |
+| `dartpy` | DART with its OpenSceneGraph viewer |
+| `GDAL`, `pillow` | GDAL (`osgeo`), Pillow with AVIF through libavif |
 | `protobuf`, `flatbuffers`, `pycapnp`, `eclipse-zenoh` | Bindings matching the `protoc`, `flatc`, `capnp`, and `zenoh-c` in `<install_prefix>` |
 
 Each wheel carries the PyPI distribution name and upstream version with local version label
