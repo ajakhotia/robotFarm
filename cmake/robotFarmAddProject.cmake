@@ -165,7 +165,7 @@ function(robot_farm_add_project RFAP_NAME)
 
     if(RFAP_PARAM_WHEEL)
       externalproject_add_step(${RFAP_NAME} wheel
-        COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} publish ${ROBOT_FARM_WHEELHOUSE} <BINARY_DIR>/dist
+        COMMAND ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} publish --uv ${ROBOT_FARM_UV} ${ROBOT_FARM_WHEELHOUSE} <BINARY_DIR>/dist
         DEPENDEES install)
     endif()
 

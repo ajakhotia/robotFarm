@@ -4,7 +4,6 @@ set(ROBOT_FARM_PYTHON_EXECUTABLE python3.14 CACHE STRING
 
 robot_farm_add_project(PythonBuildVenvExternalProject
   DOWNLOAD_COMMAND ""
-  CONFIGURE_COMMAND ${ROBOT_FARM_PYTHON_EXECUTABLE} -m venv --clear ${ROBOT_FARM_PYTHON_VENV}
-  BUILD_COMMAND ${ROBOT_FARM_PYTHON} -m pip install --upgrade pip
-    COMMAND ${ROBOT_FARM_PYTHON} -m pip install --requirement ${robotFarm_SOURCE_DIR}/cmake/pythonBuildRequirements.txt
+  CONFIGURE_COMMAND ${ROBOT_FARM_UV} venv --clear --no-managed-python --python ${ROBOT_FARM_PYTHON_EXECUTABLE} ${ROBOT_FARM_PYTHON_VENV}
+  BUILD_COMMAND ${ROBOT_FARM_UV} pip install --python ${ROBOT_FARM_PYTHON} --group ${robotFarm_SOURCE_DIR}/pyproject.toml:build
   INSTALL_COMMAND "")

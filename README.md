@@ -245,6 +245,12 @@ sudo apt-get install -y --no-install-recommends                                 
       "Basics Compilers PythonBuildVenvExternalProject" systemDependencies.json)
 ```
 
+Install [`uv`](https://docs.astral.sh/uv/), which builds and installs the Python wheels:
+
+```bash
+sudo snap install astral-uv --classic
+```
+
 #### 2.1.9 Register unversioned compiler names
 
 Register GCC 15 and Clang 22 as the default unversioned compilers so CMake's toolchain detection
@@ -336,7 +342,7 @@ CI publishes two images per Ubuntu release (`<os>` is `ubuntu-24-04` or `ubuntu-
 
 | Image | Contents |
 |---|---|
-| `ghcr.io/ajakhotia/robotfarm/<os>/base` | OS packages, CUDA 13, GCC 15, Clang 22, and Python 3.14 |
+| `ghcr.io/ajakhotia/robotfarm/<os>/base` | OS packages, CUDA 13, GCC 15, Clang 22, Python 3.14, and `uv` |
 | `ghcr.io/ajakhotia/robotfarm/<os>/deploy` | `base` plus `/opt/robotFarm` (`CMAKE_PREFIX_PATH=/opt/robotFarm`) |
 
 `deploy` is compiled with the `gnu-shared` preset for CUDA architectures `75-real;89-real;90` (with
@@ -432,7 +438,7 @@ across `ubuntu-24-04` and `ubuntu-26-04`:
 
 | Stage | Contents |
 |---|---|
-| `base` | OS packages and compiler toolchains (`gcc-15`, `clang-22`, `cuda-toolkit-13`, `python3.14`) |
+| `base` | OS packages and compiler toolchains (`gcc-15`, `clang-22`, `cuda-toolkit-13`, `python3.14`, `uv`) |
 | `throw-away-deploy` | Ephemeral superbuild compilation tree producing `/opt/robotFarm` |
 | `deploy` | `base` plus `/opt/robotFarm` (`CMAKE_PREFIX_PATH=/opt/robotFarm`), with zero source or build trees |
 

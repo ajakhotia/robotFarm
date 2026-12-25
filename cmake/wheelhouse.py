@@ -105,7 +105,7 @@ def adopt(name, version, rpath, exclude, upstream, source, outdir):
                        check=True)
 
 
-def publish(wheelhouse, dist):
+def publish(uv, wheelhouse, dist):
     wheels = sorted(dist.glob("*.whl"))
     if not wheels:
         sys.exit(f"No wheels in {dist}.")
@@ -120,8 +120,8 @@ def publish(wheelhouse, dist):
                       for wheel in wheelhouse.glob("*.whl"))
         (wheelhouse / "constraints.txt").write_text("\n".join(pins) + "\n")
 
-        subprocess.run([sys.executable, "-m", "pip", "install", "--find-links", wheelhouse,
-                        *published], check=True)
+        subprocess.run([uv, "pip", "install", "--python", sys.executable,
+                        "--find-links", wheelhouse, *published], check=True)
 
 
 def main():
@@ -155,6 +155,7 @@ def main():
     adopt_parser.add_argument("source", type=pathlib.Path, help="A wheel, or a directory of them.")
 
     publish_parser = verbs.add_parser("publish")
+    publish_parser.add_argument("--uv", required=True, help="The uv executable to install with.")
     publish_parser.add_argument("wheelhouse", type=pathlib.Path)
     publish_parser.add_argument("dist", type=pathlib.Path, help="Directory of built wheels.")
 
@@ -171,7 +172,7 @@ def main():
         adopt(arguments.name, arguments.version, arguments.rpath, arguments.exclude,
               arguments.upstream_name or arguments.name, arguments.source, arguments.outdir)
     else:
-        publish(arguments.wheelhouse, arguments.dist)
+        publish(arguments.uv, arguments.wheelhouse, arguments.dist)
 
 
 if __name__ == "__main__":
