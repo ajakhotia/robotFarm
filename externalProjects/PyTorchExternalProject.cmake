@@ -1,7 +1,8 @@
 #[[ PyTorch's own protobuf: the system one puts the prefix includes ahead of its vendored
-    headers. The patch is upstream's pytorch/pytorch#205615, which adapts the sparse solver to
-    cuDSS 1.0; the first release after 2.16 carries it. NVIDIA's apt packages keep cuSPARSELt in a
-    directory per CUDA version, outside the paths PyTorch searches. ]]
+    headers. The patch carries two upstream fixes that landed after 2.16.0: pytorch/pytorch#205615
+    adapts the sparse solver to cuDSS 1.0, and pytorch/pytorch#208290 restores an include that
+    builds with cuDSS need. Drop each with the first release that has it. NVIDIA's apt packages
+    keep cuSPARSELt in a directory per CUDA version, outside the paths PyTorch searches. ]]
 set(PYTORCH_VERSION 2.16.0)
 
 # Like PyPI's torch, the wheel requires the Triton its release pins.
