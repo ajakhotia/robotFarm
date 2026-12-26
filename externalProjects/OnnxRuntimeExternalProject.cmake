@@ -2,9 +2,10 @@
     providers. ONNX Runtime pins the exact versions of the libraries it compiles in, protobuf and
     Abseil among them, and hides their symbols; FETCHCONTENT_TRY_FIND_PACKAGE_MODE keeps it from
     mixing in the prefix's. It treats warnings as errors, and GCC 15 warns falsely inside its own
-    <format> header, so --compile-no-warning-as-error turns that off. Two settings
-    bound the memory its CUDA code takes to compile: one thread per nvcc, and onnxRuntimeJobPool.cmake.
-    The wheel is republished as the onnxruntime that dependents (boxmot) require, and
+    <format> header, so --compile-no-warning-as-error turns that off. Two settings bound the memory
+    its CUDA code takes to compile: one thread per nvcc, and onnxRuntimeJobPool.cmake. FP4 QMoE is
+    off: 320 kernels of over 4 GB each, for 4-bit mixture-of-experts language models on data center
+    GPUs. The wheel is republished as the onnxruntime that dependents (boxmot) require, and
     onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
@@ -45,5 +46,6 @@ robot_farm_add_project(OnnxRuntimeExternalProject
     -Donnxruntime_NVCC_THREADS:STRING=1
     -Donnxruntime_TENSORRT_HOME:PATH=${CMAKE_INSTALL_PREFIX}/lib/TensorRT-Enterprise
     -Donnxruntime_USE_CUDA:BOOL=ON
+    -Donnxruntime_USE_FP4_QMOE:BOOL=OFF
     -Donnxruntime_USE_TENSORRT:BOOL=ON
     -Donnxruntime_USE_TENSORRT_BUILTIN_PARSER:BOOL=ON)
