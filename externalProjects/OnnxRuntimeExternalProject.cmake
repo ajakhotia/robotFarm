@@ -1,7 +1,8 @@
 #[[ The C++ library and, from the same build, the Python wheel, with the CUDA and TensorRT
     providers. ONNX Runtime pins the exact versions of the libraries it compiles in, protobuf and
     Abseil among them, and hides their symbols; FETCHCONTENT_TRY_FIND_PACKAGE_MODE keeps it from
-    mixing in the prefix's. The wheel is republished as the onnxruntime that dependents (boxmot)
+    mixing in the prefix's. It builds with warnings as errors, and GCC 15 warns falsely inside its own
+    <format> header, so --compile-no-warning-as-error turns that off. The wheel is republished as the onnxruntime that dependents (boxmot)
     require, and onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
@@ -32,6 +33,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
   DEPENDS
     TensorRTExternalProject
   CMAKE_ARGS
+    --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=NEVER
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON
