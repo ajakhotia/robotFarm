@@ -2,8 +2,8 @@
     providers. ONNX Runtime pins the exact versions of the libraries it compiles in, protobuf and
     Abseil among them, and hides their symbols; FETCHCONTENT_TRY_FIND_PACKAGE_MODE keeps it from
     mixing in the prefix's. It treats warnings as errors, and GCC 15 warns falsely inside its own
-    <format> header, so --compile-no-warning-as-error turns that off. Each nvcc runs one thread:
-    the default four, on top of the parallel jobs, take about 4 GB apiece and exhaust the memory.
+    <format> header, so --compile-no-warning-as-error turns that off. Two settings
+    bound the memory its CUDA code takes to compile: one thread per nvcc, and onnxRuntimeJobPool.cmake.
     The wheel is republished as the onnxruntime that dependents (boxmot) require, and
     onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
@@ -37,6 +37,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
   CMAKE_ARGS
     --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
+    -DCMAKE_PROJECT_onnxruntime_INCLUDE:FILEPATH=${CMAKE_CURRENT_SOURCE_DIR}/cmake/onnxRuntimeJobPool.cmake
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=NEVER
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON
     -Donnxruntime_BUILD_UNIT_TESTS:BOOL=OFF
