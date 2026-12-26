@@ -172,8 +172,8 @@
     },
     {
       "group": "PyTorchExternalProject",
-      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev",
-      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev"
+      "ubuntu:24.04": "libcudnn9-dev-cuda-13 libcusparselt0-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev",
+      "ubuntu:26.04": "libcudnn9-dev-cuda-13 libcusparselt0-dev-cuda-13 libnccl-dev libnuma-dev libopenblas-dev"
     },
     {
       "group": "SdformatExternalProject",

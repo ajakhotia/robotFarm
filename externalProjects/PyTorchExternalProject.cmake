@@ -1,6 +1,8 @@
 #[[ PyTorch's own protobuf: the system one puts the prefix includes ahead of its vendored
-    headers. cuDSS is off: PyTorch targets the 0.x API, robotFarm ships 1.0 (Ceres needs it). ]]
-set(PYTORCH_VERSION 2.15.0)
+    headers. The patch is upstream's pytorch/pytorch#205615, which adapts the sparse solver to
+    cuDSS 1.0; the first release after 2.16 carries it. NVIDIA's apt packages keep cuSPARSELt in a
+    directory per CUDA version, outside the paths PyTorch searches. ]]
+set(PYTORCH_VERSION 2.16.0)
 
 # Like PyPI's torch, the wheel requires the Triton its release pins.
 include(${ROBOT_FARM_PROJECT_DIR}/TritonExternalProject.cmake)
@@ -9,7 +11,8 @@ robot_farm_add_project(PyTorchExternalProject
   SHARED_ONLY
   WHEEL
   URL "https://github.com/pytorch/pytorch/releases/download/v${PYTORCH_VERSION}/torch-${PYTORCH_VERSION}.tar.gz"
-  URL_HASH SHA256=be28591a7cf18387ee1b8668ceb4ca799c5601710ce20d519fb2ca851d312a6d
+  URL_HASH SHA256=b4f7db72157fab7017df38e7b447210c3899fc2a601319af0469631736e6d752
+  PATCH pytorch.patch
   CONFIGURE_COMMAND ""
   BUILD_COMMAND ${CMAKE_COMMAND} -E env
       PYTORCH_BUILD_VERSION=${PYTORCH_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
@@ -27,10 +30,14 @@ robot_farm_add_project(PyTorchExternalProject
       -Ccmake.define.BUILD_TEST=OFF
       -Ccmake.define.USE_CUDA=ON
       -Ccmake.define.USE_CUDNN=ON
-      -Ccmake.define.USE_CUDSS=OFF
+      -Ccmake.define.USE_CUDSS=ON
+      -Ccmake.define.USE_CUSPARSELT=ON
+      -Ccmake.define.CUSPARSELT_INCLUDE_DIR=/usr/include/libcusparseLt/13
+      -Ccmake.define.CUSPARSELT_LIBRARY=/usr/lib/${CMAKE_SYSTEM_PROCESSOR}-linux-gnu/libcusparseLt/13
       -Ccmake.define.USE_SYSTEM_EIGEN_INSTALL=ON
       -Ccmake.define.USE_SYSTEM_NCCL=ON
   INSTALL_COMMAND ""
   DEPENDS
+    CudssExternalProject
     Eigen3ExternalProject
     TritonExternalProject)
