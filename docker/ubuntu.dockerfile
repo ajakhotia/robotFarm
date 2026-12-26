@@ -120,6 +120,8 @@ FROM base AS throw-away-deploy
 ARG COMPILER_LAUNCHER=
 ARG CUDA_ARCHITECTURES=
 ENV QEMU_CPU=neoverse-n1
+# Ubuntu images set no locale, and CMake needs a UTF-8 one to unpack PyTorch's non-ASCII file names.
+ENV LANG=C.UTF-8
 # ccache and uv each keep a directory under XDG_CACHE_HOME; cargo needs its own variable.
 ENV XDG_CACHE_HOME=/var/cache/robotFarm
 ENV CARGO_HOME=/var/cache/robotFarm/cargo
