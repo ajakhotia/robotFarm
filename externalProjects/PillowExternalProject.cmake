@@ -28,4 +28,5 @@ robot_farm_add_project(PillowExternalProject
     --rpath ${CMAKE_INSTALL_PREFIX}/lib
     <BINARY_DIR>/upstream
   DEPENDS
-    LibavifExternalProject)
+    LibavifExternalProject
+    Pybind11ExternalProject)

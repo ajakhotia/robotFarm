@@ -55,8 +55,7 @@ compose_forwarded_cache_args(
     Python3_EXECUTABLE
     Python_EXECUTABLE
     PYTHON_EXECUTABLE
-    SWIG_EXECUTABLE
-    pybind11_DIR)
+    SWIG_EXECUTABLE)
 
 set(ROBOT_FARM_PROJECT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/externalProjects)
 set(ROBOT_FARM_PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)

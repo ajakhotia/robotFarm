@@ -14,4 +14,5 @@ robot_farm_add_project(GzMathExternalProject
   DEPENDS
     Eigen3ExternalProject
     GzCmakeExternalProject
-    GzUtilsExternalProject)
+    GzUtilsExternalProject
+    Pybind11ExternalProject)

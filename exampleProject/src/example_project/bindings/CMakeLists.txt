@@ -1,12 +1,6 @@
-# pybind11 connects C++ to Python. CMake downloads it, because robotFarm does not include it.
-include(FetchContent)
-
-fetchcontent_declare(pybind11
-  URL https://github.com/pybind/pybind11/archive/refs/tags/v3.1.0.tar.gz
-  URL_HASH SHA256=ef712655692a2e9bf7bb7874c022564a45f91d847ddee987e720cd9e28849665)
-
+# pybind11 connects C++ to Python.
 find_package(Python 3.14 EXACT REQUIRED COMPONENTS Interpreter Development.Module)
-fetchcontent_makeavailable(pybind11)
+find_package(pybind11 3.1 REQUIRED)
 
 
 #[[ The Python module "example_project_engine", which gives Python the C++ engine. It is put where

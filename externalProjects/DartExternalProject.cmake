@@ -23,6 +23,7 @@ robot_farm_add_project(DartExternalProject
     FclExternalProject
     FmtExternalProject
     OpenSceneGraphExternalProject
+    Pybind11ExternalProject
     SpdLogExternalProject
   CMAKE_ARGS
     # The wheel packs dartpy from the build tree, whose libraries it would otherwise load.

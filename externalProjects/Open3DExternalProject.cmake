@@ -26,6 +26,7 @@ robot_farm_add_project(Open3DExternalProject
     Eigen3ExternalProject
     FmtExternalProject
     MsgpackCxxExternalProject
+    Pybind11ExternalProject
     VTKExternalProject
   CMAKE_ARGS
     -DBUILD_CUDA_MODULE:BOOL=ON
