@@ -4,7 +4,8 @@ name: docker-image
 #
 # platforms -> base (native self-hosted) ─┬-> assemble-base
 #                                         └-> deploy (reuses base cache) ─┬-> assemble-deploy
-#                                                                         └-> test-images -> test-find-package, test-python-wheels
+#                                                                         └-> test-images -> test-find-package, test-python-wheels,
+#                                                                                         test-example-project
 
 on:
   push:
@@ -491,6 +492,141 @@ jobs:
         uses: ./external/infraCommons/.github/actions/matrix-aggregate
         with:
           result: ${{ needs.test-python-wheels.result }}
+
+
+  test-example-project:
+    name: test-example-project (${{ matrix.image.target }}, linux-${{ matrix.image.arch }})
+    needs: [test-images]
+    # The project runs on the GPU, which GitHub's own runners lack.
+    runs-on: [self-hosted, Linux, "${{ matrix.image.arch == 'amd64' && 'X64' || 'ARM64' }}"]
+
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.test-images.outputs.images) }}
+
+    steps:
+      # Get the sources.
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+
+      # Sign in to GitHub's registry, which holds the images and their layer caches.
+      - name: setup-login
+        id: setup-login
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Start the container as exampleProject/README.md does; the later steps run its commands there.
+      # CMAKE_PREFIX_PATH is emptied to prove that the project itself says where robotFarm is.
+      - name: start-container
+        id: start-container
+        run: |
+          container=$(docker run --detach --rm --init --gpus all                                    \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --env CMAKE_PREFIX_PATH=                     \
+            --volume "${PWD}/exampleProject:/home/exampleProject" --workdir /home/exampleProject    \
+            "${{ matrix.image.image }}" sleep infinity)
+          echo "container=${container}" >> "${GITHUB_OUTPUT}"
+
+      # Compile the C++ library and program.
+      # Each step from here on runs even if an earlier one failed, so one run shows every broken route.
+      - name: cpp-build
+        id: cpp-build
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/robotFarm
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            cmake --build build
+
+      # Run the network from C++ through CUDA.
+      - name: cpp-cuda
+        id: cpp-cuda
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ./build/bin/runInference assets/smallNetwork.onnx cuda
+
+      # Run the network from C++ through TensorRT.
+      - name: cpp-tensorrt
+        id: cpp-tensorrt
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ./build/bin/runInference assets/smallNetwork.onnx tensorrt
+
+      # Run the network with PyTorch.
+      - name: python-pytorch
+        id: python-pytorch
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            uv run -m example_project.inference.pytorch
+
+      # Run the network with Torch-TensorRT.
+      - name: python-torch-tensorrt
+        id: python-torch-tensorrt
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            uv run -m example_project.inference.torch_tensorrt
+
+      # Export the network to ONNX, replacing the file the C++ steps used.
+      - name: python-export-onnx
+        id: python-export-onnx
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            uv run -m example_project.models.export_onnx assets/smallNetwork.onnx
+
+      # Run the exported network with ONNX Runtime.
+      - name: python-onnx-runtime
+        id: python-onnx-runtime
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            uv run -m example_project.inference.onnx_runtime assets/smallNetwork.onnx
+
+      # Run the exported network with the C++ engine, called from Python.
+      - name: python-cpp-engine
+        id: python-cpp-engine
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            uv run -m example_project.inference.cpp_engine assets/smallNetwork.onnx
+
+      # Free the disk space on the runner, which outlives this job.
+      - name: remove-container
+        id: remove-container
+        if: ${{ always() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker stop --timeout 1 "${{ steps.start-container.outputs.container }}"
+          docker image rm "${{ matrix.image.image }}"
+
+
+  aggregate-test-example-project:
+    name: aggregate-test-example-project
+    if: ${{ always() && !github.event.pull_request.draft }}
+    needs: [test-example-project]
+    runs-on: ubuntu-latest
+
+    steps:
+      # Get the sources.
+      - name: self-checkout
+        id: self-checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # Turn the results of all its runs into the one check a pull request waits for.
+      - name: aggregate
+        id: aggregate
+        uses: ./external/infraCommons/.github/actions/matrix-aggregate
+        with:
+          result: ${{ needs.test-example-project.result }}
 
 
   assemble-deploy:

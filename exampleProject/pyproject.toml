@@ -1,0 +1,41 @@
+[build-system]
+requires = ["scikit-build-core>=1.1.1", "pybind11>=3"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "example-project"
+version = "0.1.0"
+requires-python = "==3.14.*"
+dependencies = [
+  "numpy",
+  "onnx",
+  "onnxruntime-gpu",
+  "onnxscript",
+  "tensorrt",
+  "torch",
+  "torch-tensorrt",
+]
+
+[tool.scikit-build.wheel]
+packages = ["src/example_project"]
+
+[tool.uv]
+python-preference = "only-system"
+# uv recompiles the engine package when one of these files changes.
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "**/CMakeLists.txt" },
+  { file = "src/**/*.cpp" },
+  { file = "src/**/*.hpp" },
+]
+
+# Where CMake finds robotFarm's C++ libraries when uv compiles the engine package. This is an
+# environment variable, because scikit-build-core sets the CMake variable to find pybind11.
+[tool.uv.extra-build-variables]
+example-project = { CMAKE_PREFIX_PATH = "/opt/robotFarm" }
+
+# Where uv finds robotFarm's Python wheels.
+[[tool.uv.index]]
+name = "robotfarm"
+url = "/opt/robotFarm/share/robotFarm/wheels"
+format = "flat"

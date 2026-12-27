@@ -95,6 +95,9 @@ and add `--gpus all` after `--rm`.
 
 The examples in the next two sections run as written in that shell.
 
+To start a project of your own, copy [exampleProject](exampleProject/README.md). It is a complete
+C++ and Python repository that runs a neural network on the GPU with robotFarm's libraries.
+
 ## Use it from C++
 
 Point `CMAKE_PREFIX_PATH` at `/opt/robotFarm` and call `find_package` as usual. The images already
