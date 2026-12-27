@@ -20,6 +20,9 @@ set(OPENCV_CMAKE_ARGS
   -DBUILD_opencv_cudacodec:BOOL=OFF
   -DBUILD_PACKAGE:BOOL=OFF
   -DBUILD_PERF_TESTS:BOOL=OFF
+  # robotFarm's protobuf, for which the ONNX reader's code has to be generated again.
+  -DBUILD_PROTOBUF:BOOL=OFF
+  -DPROTOBUF_UPDATE_FILES:BOOL=ON
   -DBUILD_TESTS:BOOL=OFF
   -DCV_TRACE:BOOL=OFF
   -DENABLE_CCACHE:BOOL=OFF
@@ -68,8 +71,9 @@ foreach(OPENCV_WHEEL_ALIAS IN LISTS OPENCV_WHEEL_ALIASES)
 endforeach()
 
 #[[ The patch accepts CMake's special CUDA architecture values (all, native), as proposed upstream,
-    and keeps GDAL's include directory to imgcodecs: that is <install_prefix>/include, whose protobuf
-    headers would hide the older ones OpenCV bundles for dnn. ]]
+    and replaces the FlatBuffers copy in OpenCV's sources, for which it has no option, with
+    robotFarm's. HarfBuzz stays OpenCV's own: it draws text with an interface that Ubuntu's HarfBuzz
+    does not have yet. ]]
 # cv2 installs as a bare module; its wheel takes the name ultralytics and most of PyPI require.
 robot_farm_add_project(OpenCVExternalProject
   WHEEL
@@ -87,6 +91,7 @@ robot_farm_add_project(OpenCVExternalProject
   DEPENDS
     CeresSolverExternalProject
     Eigen3ExternalProject
+    FlatBuffersExternalProject
     GdalExternalProject
     GFlagsExternalProject
     GlogExternalProject
