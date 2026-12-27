@@ -599,13 +599,13 @@ jobs:
           docker exec ${{ steps.start-container.outputs.container }}                                \
             uv run -m example_project.inference.onnx_runtime --model assets/smallNetwork.onnx
 
-      # Run the exported network with the C++ engine, called from Python.
-      - name: python-cpp-engine
-        id: python-cpp-engine
+      # Run a Python program that calls the C++ library, from the build tree.
+      - name: hybrid-module
+        id: hybrid-module
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+            ./build/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
 
       # Run a Python program that starts the C++ program, from the build tree.
       - name: hybrid-build-tree
@@ -624,6 +624,8 @@ jobs:
             cmake --install build --prefix install
           docker exec ${{ steps.start-container.outputs.container }}                                \
             ./install/bin/compare-providers --model assets/smallNetwork.onnx
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ./install/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
 
       # Free the disk space on the runner, which outlives this job.
       - name: remove-container
@@ -631,7 +633,7 @@ jobs:
         if: ${{ always() && steps.start-container.outcome == 'success' }}
         run: |
           docker rm --force "${{ steps.start-container.outputs.container }}"
-          docker image rm "${{ matrix.image.image }}"
+          docker image rm "${{ matrix.image.image }}" || echo "Something else on this machine uses the image."
 
 
   aggregate-test-example-project:

@@ -3,8 +3,8 @@
 import argparse
 
 import numpy as np
+from example_project_engine import InferenceEngine
 
-from example_project.engine.bindings import InferenceEngine
 from example_project.models.small_network import SmallNetwork
 
 

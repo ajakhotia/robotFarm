@@ -4,7 +4,7 @@ find_package(onnxruntime 1.32 REQUIRED)
 find_package(Boost CONFIG REQUIRED COMPONENTS program_options)
 
 
-#[[ The library. It knows nothing about Python.
+#[[ The library.
 
     PUBLIC settings also apply to every target that links to the library; PRIVATE ones apply only to
     the library itself. The compile options report every likely mistake and stop the build until it
@@ -30,7 +30,7 @@ target_compile_options(engine
   PRIVATE $<$<CXX_COMPILER_ID:Clang>:-Wall -Wextra -pedantic -Werror>
   PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall -Wextra -pedantic -Werror>)
 
-# The Python module is a shared library, which can only contain relocatable code.
+# Lets a shared library, such as the Python module in bindings/, contain this library.
 set_target_properties(engine PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
@@ -54,31 +54,8 @@ set_target_properties(runInference PROPERTIES
 
 
 #[[ Install the library, its headers and the program, for people and for other CMake projects. ]]
-if(NOT SKBUILD)
-  install(TARGETS engine runInference EXPORT exampleProjectTargets)
-  install(DIRECTORY include/ TYPE INCLUDE)
-endif()
-
-
-#[[ The Python module "example_project.engine.bindings", compiled only when uv runs this build. ]]
-if(SKBUILD)
-  find_package(pybind11 REQUIRED)
-
-  pybind11_add_module(bindings
-    src/bindings.cpp)
-
-  target_link_libraries(bindings
-    PRIVATE exampleProject::engine)
-
-  target_compile_options(bindings
-    PRIVATE $<$<CXX_COMPILER_ID:Clang>:-Wall -Wextra -pedantic -Werror>
-    PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall -Wextra -pedantic -Werror>)
-
-  set_target_properties(bindings PROPERTIES
-    INSTALL_RPATH_USE_LINK_PATH ON)
-
-  install(TARGETS bindings DESTINATION example_project/engine)
-endif()
+install(TARGETS engine runInference EXPORT exampleProjectTargets)
+install(DIRECTORY include/ TYPE INCLUDE)
 
 
 if(BUILD_TESTING)

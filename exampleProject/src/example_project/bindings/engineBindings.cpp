@@ -28,8 +28,8 @@ py::array_t<float> run(InferenceEngine& engine, const FloatArray& input)
 
 } // namespace
 
-/// Python sees this as the module `example_project.engine.bindings`.
-PYBIND11_MODULE(bindings, module)
+/// The first argument is the name that Python imports.
+PYBIND11_MODULE(example_project_engine, module)
 {
   py::class_<InferenceEngine>(module, "InferenceEngine")
       .def(py::init(&makeEngine), py::arg("model_path"), py::arg("provider"))
