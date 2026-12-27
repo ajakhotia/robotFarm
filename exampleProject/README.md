@@ -150,6 +150,20 @@ Run that file with ONNX Runtime:
 uv run -m example_project.inference.onnx_runtime --model resources/smallNetwork.onnx
 ```
 
+Run the Python tests. They check the programs above, and that robotFarm's libraries work together in
+one program:
+
+```bash
+uv run pytest
+```
+
+Some are skipped, because this project uses only a few of robotFarm's libraries. This command
+installs the rest as well and tests all of them:
+
+```bash
+uv run --group robotfarm pytest
+```
+
 ## 4. Use C++ and Python together
 
 CMake builds the C++ code, and Python uses the result. When you ran `cmake --build build` in step 2,
@@ -214,6 +228,7 @@ exampleProject/                     the root of your repository
 ├── cmake/                          lets other CMake projects find this one
 ├── resources/                      files that the programs read
 │   └── smallNetwork.onnx           the network, saved by export_onnx.py
+├── tests/                          the Python tests
 └── src/example_project/            all the code, C++ and Python side by side
     ├── models/                     defines the network
     ├── inference/                  the Python programs that run it
@@ -226,15 +241,17 @@ Read them in this order:
 1. `src/example_project/models/small_network.py` defines the network.
 2. `src/example_project/inference/pytorch.py` runs it. The other programs in `inference/` do the
    same with other libraries.
-3. `pyproject.toml` lists the libraries and explains how to choose their versions.
-4. `CMakeLists.txt`, and the ones in `engine/` and `bindings/`, describe the C++ build.
+3. `tests/test_inference.py` tests those programs, and `tests/test_robotfarm.py` tests robotFarm's
+   libraries.
+4. `pyproject.toml` lists the libraries and explains how to choose their versions.
+5. `CMakeLists.txt`, and the ones in `engine/` and `bindings/`, describe the C++ build.
    `src/example_project/inference/compare_providers.py` shows how Python finds a C++ program.
-5. `src/example_project/engine/` holds the C++ code. Read its files in this order:
+6. `src/example_project/engine/` holds the C++ code. Read its files in this order:
    - `include/example_project/engine/inferenceEngine.hpp` declares the class that runs a network.
    - `src/inferenceEngine.cpp` is the code of that class.
    - `src/runInference.cpp` is the C++ program from step 2.
    - `test/inferenceEngineTest.cpp` tests the class.
-6. `src/example_project/bindings/engineBindings.cpp` makes the class available to Python.
+7. `src/example_project/bindings/engineBindings.cpp` makes the class available to Python.
 
 ## 6. Make it your own
 
@@ -307,10 +324,11 @@ From here on, replace the example's code with yours:
 | add a Python program | Create `src/my_robot/<package>/<program>.py` and an empty `__init__.py` beside it. Run it with `uv run -m my_robot.<package>.<program>`. |
 | give a Python program its own command | Add it under `[project.scripts]` in `pyproject.toml`. |
 | use another Python library | Add it to `dependencies` in `pyproject.toml`. |
+| add a Python test | Add a function whose name starts with `test_` to a file in `tests/`. |
 | add a C++ test | Add a `TEST` to a file in `src/my_robot/engine/test/`. |
 | use another C++ library | Add `find_package` and `target_link_libraries` to `src/my_robot/engine/CMakeLists.txt`. |
 | write only Python | Delete `CMakeLists.txt`, `cmake/`, and in `src/my_robot/` the directories `engine/` and `bindings/` and the programs `inference/cpp_engine.py` and `inference/compare_providers.py`. In `pyproject.toml`, delete `[project.scripts]` and `[tool.uv.build-backend]`. |
-| write only C++ | Delete `pyproject.toml`, and in `src/my_robot/` everything except `engine/`. In `CMakeLists.txt`, delete the section about Python virtual environments and the line with `bindings`. |
+| write only C++ | Delete `pyproject.toml` and `tests/`, and in `src/my_robot/` everything except `engine/`. In `CMakeLists.txt`, delete the section about Python virtual environments and the line with `bindings`. |
 
 ## If something goes wrong
 

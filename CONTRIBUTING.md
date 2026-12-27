@@ -16,7 +16,10 @@ Read [How it works](README.md#how-it-works) first, and set up a build as describ
 - **A Python wheel** needs the `WHEEL` option and commands that put the wheel in
   `<BINARY_DIR>/dist`. The helpers are in
   [cmake/robotFarmPython.cmake](cmake/robotFarmPython.cmake). Use the name PyPI uses and the
-  upstream version followed by `+robotfarm`.
+  upstream version followed by `+robotfarm`. Add the package to the `robotfarm` group in
+  [exampleProject/pyproject.toml](exampleProject/pyproject.toml) and to the list in
+  [exampleProject/tests/test_robotfarm.py](exampleProject/tests/test_robotfarm.py), which checks that
+  all the wheels import in one program.
 
 When you change a version that the README lists, update it there too.
 

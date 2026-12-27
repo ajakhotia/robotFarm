@@ -567,37 +567,14 @@ jobs:
           docker exec ${{ steps.start-container.outputs.container }}                                \
             ./build/bin/runInference --model resources/smallNetwork.onnx --provider tensorrt
 
-      # Run the network with PyTorch.
-      - name: python-pytorch
-        id: python-pytorch
+      # Run every Python program of the project, and check that all of robotFarm's libraries work
+      # together in one program.
+      - name: python-test
+        id: python-test
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.pytorch
-
-      # Run the network with Torch-TensorRT.
-      - name: python-torch-tensorrt
-        id: python-torch-tensorrt
-        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
-        run: |
-          docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.torch_tensorrt
-
-      # Export the network to ONNX, replacing the file the C++ steps used.
-      - name: python-export-onnx
-        id: python-export-onnx
-        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
-        run: |
-          docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.models.export_onnx --output resources/smallNetwork.onnx
-
-      # Run the exported network with ONNX Runtime.
-      - name: python-onnx-runtime
-        id: python-onnx-runtime
-        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
-        run: |
-          docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.onnx_runtime --model resources/smallNetwork.onnx
+            uv run --group robotfarm pytest
 
       # Run a Python program that calls the C++ library, from the build tree.
       - name: hybrid-module

@@ -50,6 +50,38 @@ dependencies = [
   "onnxscript==0.7.*",
 ]
 
+# Libraries that only the developers of the project need. Whoever installs the project does not get
+# them.
+[dependency-groups]
+
+# "uv run" installs this group by itself.
+dev = [
+  "opencv-python==5.1.*",
+  "pytest==9.*",
+]
+
+# "uv run --group robotfarm" adds this one. It holds the rest of robotFarm's libraries, so that
+# tests/test_robotfarm.py can check them all. Delete it if you do not want to run that check.
+robotfarm = [
+  "dartpy",
+  "eclipse-zenoh",
+  "flatbuffers",
+  "gdal",
+  "gz-math9",
+  "gz-msgs12",
+  "gz-sim10",
+  "gz-transport15",
+  "ogre-python",
+  "open3d",
+  "pillow",
+  "protobuf",
+  "pycapnp",
+  "sdformat16",
+  "torchvision",
+  "triton",
+  "vtk",
+]
+
 # Programs that get a command of their own: "compare-providers" runs main() in that module.
 [project.scripts]
 compare-providers = "example_project.inference.compare_providers:main"
@@ -62,6 +94,11 @@ compare-providers = "example_project.inference.compare_providers:main"
 name = "robotfarm"
 url = "/opt/robotFarm/share/robotFarm/wheels"
 format = "flat"
+
+
+# "uv run pytest" runs the tests in tests/.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 
 # 3. How the project is packaged ------------------------------------------------------------------
