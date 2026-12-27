@@ -98,7 +98,11 @@ jobs:
         with: &robotfarm-ci
           name: robotfarm-ci
           cleanup: false
-          driver-opts: image=moby/buildkit:v0.35.2
+          # The last two keep whole build logs; BuildKit otherwise cuts each step off at 2 MiB.
+          driver-opts: |
+            image=moby/buildkit:v0.35.2
+            env.BUILDKIT_STEP_LOG_MAX_SIZE=-1
+            env.BUILDKIT_STEP_LOG_MAX_SPEED=-1
 
       # Give files the same permissions on every machine, so unchanged layers are found in the cache.
       - name: checkout-permissions
