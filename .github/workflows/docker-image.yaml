@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
+      operating-systems: ${{ steps.platforms.outputs.operating-systems }}
       architectures: ${{ steps.platforms.outputs.architectures }}
 
     steps:
@@ -50,11 +51,13 @@ jobs:
         with:
           driver-opts: image=moby/buildkit:v0.35.2
 
-      # List the architectures docker-bake.hcl builds for.
+      # List the operating systems and architectures docker-bake.hcl builds for.
       - name: platforms
         id: platforms
         run: |
           docker buildx bake --print base deploy > bake.json
+          operatingSystems=$(jq -ce '[.target | keys[] | sub("-(base|deploy)$"; "")] | unique' bake.json)
+          echo "operating-systems=${operatingSystems}" >> "${GITHUB_OUTPUT}"
           architectures=$(jq -ce '
             [.target[].platforms[]] | unique
             | if length > 0 and all(.[]; . == "linux/amd64" or . == "linux/arm64")
@@ -63,7 +66,7 @@ jobs:
 
 
   base:
-    name: base (linux-${{ matrix.arch }})
+    name: base (${{ matrix.os }}, linux-${{ matrix.arch }})
     needs: [platforms]
     runs-on: [self-hosted, Linux, "${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}"]
     timeout-minutes: 360
@@ -71,6 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os: ${{ fromJSON(needs.platforms.outputs.operating-systems) }}
         arch: ${{ fromJSON(needs.platforms.outputs.architectures) }}
 
     steps:
@@ -98,35 +102,39 @@ jobs:
         with: &robotfarm-ci
           name: robotfarm-ci
           cleanup: false
-          driver-opts: image=moby/buildkit:v0.35.2
+          # The last two keep whole build logs; BuildKit otherwise cuts each step off at 2 MiB.
+          driver-opts: |
+            image=moby/buildkit:v0.35.2
+            env.BUILDKIT_STEP_LOG_MAX_SIZE=-1
+            env.BUILDKIT_STEP_LOG_MAX_SPEED=-1
 
       # Give files the same permissions on every machine, so unchanged layers are found in the cache.
       - name: checkout-permissions
         id: checkout-permissions
         run: bash scripts/normalize_repo_permissions.sh
 
-      # Build the base image of every Ubuntu release and push it by digest.
+      # Build this operating system's base image and push it by digest.
       - name: base
         id: base
         run: |
           test '${{ runner.arch }}' = '${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}'
           df -h
-          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print base > bake.json
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print ${{ matrix.os }}-base > bake.json
           mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
             | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
-          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake base                                \
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake ${{ matrix.os }}-base               \
             --builder robotfarm-ci                                                                  \
             "${nameOverrides[@]}"                                                                   \
             --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
-            --metadata-file metadata-linux-${{ matrix.arch }}.json
+            --metadata-file metadata-${{ matrix.os }}-base-linux-${{ matrix.arch }}.json
 
       # Hand the pushed digests to the later jobs.
       - name: upload-digests
         id: upload-digests
         uses: actions/upload-artifact@v7
         with:
-          name: base-linux-${{ matrix.arch }}
-          path: metadata-linux-${{ matrix.arch }}.json
+          name: ${{ matrix.os }}-base-linux-${{ matrix.arch }}
+          path: metadata-${{ matrix.os }}-base-linux-${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 1
 
@@ -179,12 +187,12 @@ jobs:
         with:
           driver-opts: image=moby/buildkit:v0.35.2
 
-      # Collect the digests of every architecture.
+      # Collect the digests of every operating system and architecture.
       - name: download-digests
         id: download-digests
         uses: actions/download-artifact@v8
         with:
-          pattern: base-linux-*
+          pattern: "*-base-linux-*"
           merge-multiple: true
 
       # Publish docker-bake.hcl's base tags, each covering every architecture.
@@ -202,7 +210,7 @@ jobs:
               '.target[$target].platforms[] | split("/")[1]' bake.json)
             for arch in "${architectures[@]}"; do
               digest=$(jq -er --arg target "${target}"                                              \
-                '.[$target]["containerimage.digest"]' "metadata-linux-${arch}.json")
+                '.[$target]["containerimage.digest"]' "metadata-${target}-linux-${arch}.json")
               digests+=("${repository}@${digest}")
             done
             docker buildx imagetools create "${tagArgs[@]}" "${digests[@]}"
@@ -210,7 +218,7 @@ jobs:
 
 
   deploy:
-    name: deploy (linux-${{ matrix.arch }})
+    name: deploy (${{ matrix.os }}, linux-${{ matrix.arch }})
     needs: [platforms, base]
     runs-on: [self-hosted, Linux, "${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}"]
     timeout-minutes: 2880
@@ -218,6 +226,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os: ${{ fromJSON(needs.platforms.outputs.operating-systems) }}
         arch: ${{ fromJSON(needs.platforms.outputs.architectures) }}
 
     steps:
@@ -248,29 +257,29 @@ jobs:
         id: checkout-permissions
         run: bash scripts/normalize_repo_permissions.sh
 
-      # Build the deploy image of every Ubuntu release and push it by digest.
+      # Build this operating system's deploy image and push it by digest.
       # assemble-deploy publishes the tags once every architecture is built.
       - name: deploy
         id: deploy
         run: |
           test '${{ runner.arch }}' = '${{ matrix.arch == 'amd64' && 'X64' || 'ARM64' }}'
           df -h
-          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print deploy > bake.json
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake --print ${{ matrix.os }}-deploy > bake.json
           mapfile -t nameOverrides < <(jq -r '.target | to_entries[]
             | "--set", (.key + ".tags=" + (.value.tags[0] | split(":")[0]))' bake.json)
-          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake deploy                              \
+          PLATFORMS=linux/${{ matrix.arch }} docker buildx bake ${{ matrix.os }}-deploy             \
             --builder robotfarm-ci                                                                  \
             "${nameOverrides[@]}"                                                                   \
             --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'           \
-            --metadata-file metadata-linux-${{ matrix.arch }}.json
+            --metadata-file metadata-${{ matrix.os }}-deploy-linux-${{ matrix.arch }}.json
 
       # Hand the pushed digests to the later jobs.
       - name: upload-digests
         id: upload-digests
         uses: actions/upload-artifact@v7
         with:
-          name: deploy-linux-${{ matrix.arch }}
-          path: metadata-linux-${{ matrix.arch }}.json
+          name: ${{ matrix.os }}-deploy-linux-${{ matrix.arch }}
+          path: metadata-${{ matrix.os }}-deploy-linux-${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 1
 
@@ -317,12 +326,12 @@ jobs:
         with:
           driver-opts: image=moby/buildkit:v0.35.2
 
-      # Collect the digests of every architecture.
+      # Collect the digests of every operating system and architecture.
       - name: download-digests
         id: download-digests
         uses: actions/download-artifact@v8
         with:
-          pattern: deploy-linux-*
+          pattern: "*-deploy-linux-*"
           merge-multiple: true
 
       # List every pushed image with a runner of its architecture.
@@ -332,13 +341,13 @@ jobs:
           docker buildx bake --print deploy > bake.json
           images=$(jq -nc --slurpfile config bake.json '
             [inputs | input_filename as $file | . as $metadata
-              | $config[0].target | to_entries[]
-              | ($file | ltrimstr("metadata-linux-") | rtrimstr(".json")) as $arch
+              | $config[0].target | to_entries[] | select($metadata[.key])
+              | ($file | capture("-linux-(?<arch>[^-]+)\\.json$").arch) as $arch
               | {arch: $arch,
                  runner: (if $arch == "amd64" then "ubuntu-latest" else "ubuntu-24.04-arm" end),
                  target: .key,
                  image: ((.value.tags[0] | split(":")[0])
-                   + "@" + $metadata[.key]["containerimage.digest"])}]' metadata-linux-*.json)
+                   + "@" + $metadata[.key]["containerimage.digest"])}]' metadata-*.json)
           echo "images=${images}" >> "${GITHUB_OUTPUT}"
 
 
@@ -510,12 +519,12 @@ jobs:
         with:
           driver-opts: image=moby/buildkit:v0.35.2
 
-      # Collect the digests of every architecture.
+      # Collect the digests of every operating system and architecture.
       - name: download-digests
         id: download-digests
         uses: actions/download-artifact@v8
         with:
-          pattern: deploy-linux-*
+          pattern: "*-deploy-linux-*"
           merge-multiple: true
 
       # Publish docker-bake.hcl's deploy tags, each covering every architecture.
@@ -533,7 +542,7 @@ jobs:
               '.target[$target].platforms[] | split("/")[1]' bake.json)
             for arch in "${architectures[@]}"; do
               digest=$(jq -er --arg target "${target}"                                              \
-                '.[$target]["containerimage.digest"]' "metadata-linux-${arch}.json")
+                '.[$target]["containerimage.digest"]' "metadata-${target}-linux-${arch}.json")
               digests+=("${repository}@${digest}")
             done
             docker buildx imagetools create "${tagArgs[@]}" "${digests[@]}"

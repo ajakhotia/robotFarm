@@ -48,7 +48,7 @@ matching Python wheels from there. You can take the result as a Docker image or 
 
 | Domain | Libraries |
 |---|---|
-| Machine learning | PyTorch 2.15 🐍, torchvision 0.29 🐍, Triton 3.9 🐍, ONNX 1.23 🐍, ONNX Runtime 1.32 🐍 (Python only), Torch-TensorRT 2.15 🐍 |
+| Machine learning | PyTorch 2.16 🐍, torchvision 0.29 🐍, Triton 3.9 🐍, ONNX 1.23 🐍, ONNX Runtime 1.32 🐍, Torch-TensorRT 2.16 🐍 |
 | Vision and 3D | OpenCV 5.1 with contrib and CUDA 🐍, Open3D 0.20 🐍, VTK 9.6 🐍, OGRE 14.5 🐍, OGRE-Next, OpenSceneGraph 3.6, Assimp 6.0, Pillow 13.0 🐍, libavif 1.4 |
 | Math and optimization | Ceres Solver, SuiteSparse 7.13, Eigen 5.0 |
 | Simulation | Gazebo Jetty 🐍, SDFormat 16.1 🐍, DART 6.20 🐍, FCL, ArduPilot Copter 4.7 simulator and its Gazebo plugin |
@@ -56,7 +56,7 @@ matching Python wheels from there. You can take the result as a Docker image or 
 | Geospatial | GDAL 3.13 🐍 |
 | Foundations | Boost 1.93, Abseil 20260817, fmt 12.2, spdlog 1.17, glog 0.7, gflags 2.3, GoogleTest 1.18, SFML 2.6 |
 
-NVIDIA's TensorRT 11.4 🐍 and cuDSS 1.0 are included as NVIDIA's own binaries, because other
+NVIDIA's TensorRT 11.5 🐍 and cuDSS 1.0 are included as NVIDIA's own binaries, because other
 libraries here need them. A library listed without a version is pinned to a specific commit. The
 exact version of each one is in its file under [externalProjects/](externalProjects).
 
@@ -191,8 +191,8 @@ uv looks in robotFarm's index first and stops at the first index that has the pa
 |---|---|
 | robotFarm has the package | robotFarm's version is installed, even when PyPI has a newer one. |
 | robotFarm does not have the package | It comes from PyPI as usual. |
-| Something requires exactly robotFarm's version, such as `torch==2.15.0` | Accepted. robotFarm's `2.15.0+robotfarm` counts as `2.15.0`. |
-| Something requires a version robotFarm does not have, such as `torch<2.15` | **uv stops with an error.** It does not fall back to PyPI. |
+| Something requires exactly robotFarm's version, such as `torch==2.16.0` | Accepted. robotFarm's `2.16.0+robotfarm` counts as `2.16.0`. |
+| Something requires a version robotFarm does not have, such as `torch<2.16` | **uv stops with an error.** It does not fall back to PyPI. |
 
 These rules hold for the packages you ask for and for everything those packages depend on. Stopping
 is deliberate: a second build of the same library from PyPI is the collision robotFarm exists to
@@ -206,7 +206,7 @@ When uv stops, you have three choices:
 
    ```toml
    [tool.uv]
-   override-dependencies = ["torch==2.15.0"]
+   override-dependencies = ["torch==2.16.0"]
    ```
 
 3. Use a robotFarm release that has the version you need, or

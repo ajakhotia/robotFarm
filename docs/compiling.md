@@ -119,7 +119,7 @@ PATH="/usr/local/cuda/bin:${PATH}" cmake --preset gnu-shared                    
 
 - `<build_dir>` -> An empty directory to build in, such as `/tmp/robotFarm-build`.
 - `<cuda_architectures>` -> Your GPU's compute capability without the dot, such as `89`, or
-  `all-major` for every GPU generation.
+  `all-major` for every GPU generation. A Jetson AGX Orin is `87`, a Jetson AGX Thor `110`.
 - `<install_prefix>` -> Where to install, such as `"${HOME}/opt/robotFarm"`. Use this path wherever
   the README says `/opt/robotFarm`.
 
