@@ -20,5 +20,13 @@ robot_farm_add_project(TensorRTExternalProject
     --version ${TENSORRT_VERSION}+${ROBOT_FARM_WHEEL_LABEL}
     --rpath ${TENSORRT_HOME}/lib
     <SOURCE_DIR>/python
-  INSTALL_COMMAND ${CMAKE_COMMAND} -E copy_directory <SOURCE_DIR> ${TENSORRT_HOME}
-    COMMAND ${CMAKE_COMMAND} -E rm -rf ${TENSORRT_HOME}/python)
+  # cp keeps the archive's symbolic links, which copy_directory turns into full copies.
+  INSTALL_COMMAND ${CMAKE_COMMAND} -E rm -rf ${TENSORRT_HOME}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${TENSORRT_HOME}
+    COMMAND cp -RP <SOURCE_DIR>/. ${TENSORRT_HOME}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${TENSORRT_HOME}/python
+    # Prebuilt, so CMAKE_INSTALL_RPATH does not reach them: these three open libraries beside them.
+    COMMAND ${ROBOT_FARM_PYTHON_VENV}/bin/patchelf --set-rpath $ORIGIN
+      ${TENSORRT_HOME}/lib/libnvinfer.so
+      ${TENSORRT_HOME}/lib/libnvinfer_plugin.so
+      ${TENSORRT_HOME}/lib/libtensorrt_shim.so)
