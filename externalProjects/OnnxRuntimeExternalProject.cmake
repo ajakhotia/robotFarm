@@ -2,11 +2,11 @@
     providers. ONNX Runtime pins the exact versions of the libraries it compiles in, protobuf and
     Abseil among them, and hides their symbols; FETCHCONTENT_TRY_FIND_PACKAGE_MODE keeps it from
     mixing in the prefix's. It treats warnings as errors, and GCC 15 warns falsely inside its own
-    <format> header, so --compile-no-warning-as-error turns that off. Two settings bound the memory
-    its CUDA code takes to compile: one thread per nvcc, and onnxRuntimeJobPool.cmake. FP4 QMoE is
-    off: 320 kernels of over 4 GB each, for 4-bit mixture-of-experts language models on data center
-    GPUs. The wheel is republished as the onnxruntime that dependents (boxmot) require, and
-    onnxruntime-gpu aliases it. ]]
+    <format> header, so --compile-no-warning-as-error turns that off. Many of its CUDA kernels take
+    5 to 6 GB each to compile, where a parallel job is sized for 4 GB, so it compiles three files at
+    a time, with one thread per nvcc. FP4 QMoE is off: 320 kernels of over 4 GB each, for 4-bit
+    mixture-of-experts language models on data center GPUs. The wheel is republished as the
+    onnxruntime that dependents (boxmot) require, and onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
 
@@ -38,7 +38,8 @@ robot_farm_add_project(OnnxRuntimeExternalProject
   CMAKE_ARGS
     --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
-    -DCMAKE_PROJECT_onnxruntime_INCLUDE:FILEPATH=${CMAKE_CURRENT_SOURCE_DIR}/cmake/onnxRuntimeJobPool.cmake
+    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
+    -DCMAKE_JOB_POOLS:STRING=compile=3
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=NEVER
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON
     -Donnxruntime_BUILD_UNIT_TESTS:BOOL=OFF
