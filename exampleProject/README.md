@@ -308,7 +308,7 @@ From here on, replace the example's code with yours:
 | add a C++ test | Add a `TEST` to a file in `src/my_robot/engine/test/`. |
 | use another C++ library | Add `find_package` and `target_link_libraries` to `src/my_robot/engine/CMakeLists.txt`. |
 | write only Python | Delete `CMakeLists.txt`, `cmake/`, and in `src/my_robot/` the directories `engine/` and `bindings/` and the programs `inference/cpp_engine.py` and `inference/compare_providers.py`. In `pyproject.toml`, delete `[project.scripts]` and `[tool.uv.build-backend]`. |
-| write only C++ | Delete `pyproject.toml`, and in `src/my_robot/` everything except `engine/`. In `CMakeLists.txt`, delete the line with `bindings` and the last section. |
+| write only C++ | Delete `pyproject.toml`, and in `src/my_robot/` everything except `engine/`. In `CMakeLists.txt`, delete the section about Python virtual environments and the line with `bindings`. |
 
 ## If something goes wrong
 

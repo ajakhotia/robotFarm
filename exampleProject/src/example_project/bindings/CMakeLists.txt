@@ -26,4 +26,7 @@ set_target_properties(example_project_engine PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib/python3.14/site-packages
   INSTALL_RPATH_USE_LINK_PATH ON)
 
+# Create the build directory's Python environment before putting the module into it.
+add_dependencies(example_project_engine pythonEnvironment)
+
 install(TARGETS example_project_engine DESTINATION lib/python3.14/site-packages)
