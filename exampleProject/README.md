@@ -191,6 +191,9 @@ The same program now runs from there, and uses the C++ program that was installe
 ./install/bin/compare-providers --model assets/smallNetwork.onnx
 ```
 
+The C++ library is installed too. Another CMake project can use it with
+`find_package(exampleProject)` and link to `exampleProject::engine`.
+
 To install somewhere else, change the directory after `--prefix`. Do not move it afterwards: a
 Python environment works only where it was created.
 
@@ -208,6 +211,7 @@ You have now seen three Python environments. They hold the same libraries:
 exampleProject/                     the root of your repository
 ├── pyproject.toml                  describes the Python project and the libraries it needs
 ├── CMakeLists.txt                  describes the C++ build
+├── cmake/                          lets other CMake projects find this one
 ├── assets/
 │   └── smallNetwork.onnx           the network, saved by export_onnx.py
 └── src/example_project/            all the code, C++ and Python side by side
@@ -260,6 +264,12 @@ Rename the directory that holds the C++ headers:
 mv src/my_robot/engine/include/example_project src/my_robot/engine/include/my_robot
 ```
 
+Rename the file that lets other CMake projects find yours:
+
+```bash
+mv cmake/exampleProjectConfig.cmake.in cmake/myRobotConfig.cmake.in
+```
+
 Rename the project inside the files. The name has three spellings, for Python code, for
 `pyproject.toml` and for CMake:
 
@@ -298,7 +308,7 @@ From here on, replace the example's code with yours:
 | use another Python library | Add it to `dependencies` in `pyproject.toml`. |
 | add a C++ test | Add a `TEST` to a file in `src/my_robot/engine/test/`. |
 | use another C++ library | Add `find_package` and `target_link_libraries` to `src/my_robot/engine/CMakeLists.txt`. |
-| write only Python | Delete `CMakeLists.txt`, `src/my_robot/engine/`, and `cpp_engine.py` and `compare_providers.py` in `src/my_robot/inference/`. In `pyproject.toml`, delete `[project.scripts]`, `extra-build-variables`, `[tool.scikit-build.wheel]` and `cache-keys`, and set `[build-system]` to `requires = ["uv_build"]` and `build-backend = "uv_build"`. |
+| write only Python | Delete `CMakeLists.txt`, `cmake/`, `src/my_robot/engine/`, and `cpp_engine.py` and `compare_providers.py` in `src/my_robot/inference/`. In `pyproject.toml`, delete `[project.scripts]`, `extra-build-variables`, `[tool.scikit-build.wheel]` and `cache-keys`, and set `[build-system]` to `requires = ["uv_build"]` and `build-backend = "uv_build"`. |
 | write only C++ | Delete `pyproject.toml`, the last section of `CMakeLists.txt`, and in `src/my_robot/` everything except `engine/`. In `engine/`, delete `src/bindings.cpp`, `__init__.py` and the `if(SKBUILD)` section of its `CMakeLists.txt`. |
 
 ## If something goes wrong

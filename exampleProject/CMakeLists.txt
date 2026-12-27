@@ -12,6 +12,32 @@ endif()
 add_subdirectory(src/example_project/engine)
 
 
+#[[ Let other CMake projects use this one: find_package(exampleProject) gives them the library as
+    exampleProject::engine. ]]
+if(NOT SKBUILD)
+  include(CMakePackageConfigHelpers)
+
+  install(EXPORT exampleProjectTargets
+    NAMESPACE exampleProject::
+    DESTINATION lib/cmake/exampleProject)
+
+  write_basic_package_version_file(
+    cmake/exampleProjectConfigVersion.cmake
+    COMPATIBILITY SameMajorVersion)
+
+  configure_package_config_file(
+    cmake/exampleProjectConfig.cmake.in
+    cmake/exampleProjectConfig.cmake
+    INSTALL_DESTINATION lib/cmake/exampleProject)
+
+  install(
+    FILES
+      ${PROJECT_BINARY_DIR}/cmake/exampleProjectConfig.cmake
+      ${PROJECT_BINARY_DIR}/cmake/exampleProjectConfigVersion.cmake
+    DESTINATION lib/cmake/exampleProject)
+endif()
+
+
 #[[ Make the build directory and the install directory Python virtual environments too. The Python
     and the C++ programs then sit side by side in their bin/ directory, and a Python program finds a
     C++ program next to its own interpreter. ]]

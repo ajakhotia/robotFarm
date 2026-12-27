@@ -14,8 +14,11 @@ add_library(engine
 
 add_library(exampleProject::engine ALIAS engine)
 
+# The headers are in include/ here while building, and in include/ of the install directory after
+# "cmake --install".
 target_include_directories(engine
-  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  PUBLIC $<INSTALL_INTERFACE:include>)
 
 target_link_libraries(engine
   PUBLIC onnxruntime::onnxruntime)
@@ -49,8 +52,11 @@ set_target_properties(runInference PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin
   INSTALL_RPATH_USE_LINK_PATH ON)
 
+
+#[[ Install the library, its headers and the program, for people and for other CMake projects. ]]
 if(NOT SKBUILD)
-  install(TARGETS runInference)
+  install(TARGETS engine runInference EXPORT exampleProjectTargets)
+  install(DIRECTORY include/ TYPE INCLUDE)
 endif()
 
 
