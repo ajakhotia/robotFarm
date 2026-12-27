@@ -93,7 +93,7 @@ ctest --test-dir build
 Run the network on the GPU:
 
 ```bash
-./build/bin/runInference --model assets/smallNetwork.onnx --provider cuda
+./build/bin/runInference --model resources/smallNetwork.onnx --provider cuda
 ```
 
 It runs the network on the GPU and on the CPU, and compares the two results:
@@ -105,7 +105,7 @@ C++ with cuda matches the CPU.
 Run it again with TensorRT, NVIDIA's library for running networks faster:
 
 ```bash
-./build/bin/runInference --model assets/smallNetwork.onnx --provider tensorrt
+./build/bin/runInference --model resources/smallNetwork.onnx --provider tensorrt
 ```
 
 Every program here explains its options when you add `--help`.
@@ -141,13 +141,13 @@ uv run -m example_project.inference.torch_tensorrt
 Save the network to a file in the ONNX format, which programs without PyTorch can read:
 
 ```bash
-uv run -m example_project.models.export_onnx --output assets/smallNetwork.onnx
+uv run -m example_project.models.export_onnx --output resources/smallNetwork.onnx
 ```
 
 Run that file with ONNX Runtime:
 
 ```bash
-uv run -m example_project.inference.onnx_runtime --model assets/smallNetwork.onnx
+uv run -m example_project.inference.onnx_runtime --model resources/smallNetwork.onnx
 ```
 
 ## 4. Use C++ and Python together
@@ -160,14 +160,14 @@ Python can use C++ in two ways. The first is to start a C++ program. `compare-pr
 program that runs `runInference` twice, once with CUDA and once with TensorRT:
 
 ```bash
-./build/bin/compare-providers --model assets/smallNetwork.onnx
+./build/bin/compare-providers --model resources/smallNetwork.onnx
 ```
 
 The second is to call C++ functions directly. CMake built the Python module `example_project_engine`
 for that, and this program imports it:
 
 ```bash
-./build/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+./build/bin/python -m example_project.inference.cpp_engine --model resources/smallNetwork.onnx
 ```
 
 Programs that use C++ need `build/bin/python`, not `uv run`: the environment that `uv run` makes holds
@@ -183,16 +183,18 @@ only what is needed to run it:
 cmake --install build --prefix install
 ```
 
-The same program now runs from there, and uses the C++ program that was installed with it:
+The same program now runs from there. It uses the C++ program and the network that were installed with
+it, and no longer needs this repository:
 
 ```bash
-./install/bin/compare-providers --model assets/smallNetwork.onnx
+./install/bin/compare-providers --model install/share/exampleProject/resources/smallNetwork.onnx
 ```
 
 The C++ library is installed too. Another CMake project can use it with
 `find_package(exampleProject)` and link to `exampleProject::engine`.
 
-To install somewhere else, change the directory after `--prefix`. Do not move it afterwards: a
+To install somewhere else, change the directory after `--prefix`. Always choose one: without it, CMake
+would use the system's own `/usr/local`, and this project refuses that. Do not move it afterwards: a
 Python environment works only where it was created.
 
 You have now seen three Python environments:
@@ -210,7 +212,7 @@ exampleProject/                     the root of your repository
 ├── pyproject.toml                  describes the Python project and the libraries it needs
 ├── CMakeLists.txt                  describes the C++ build
 ├── cmake/                          lets other CMake projects find this one
-├── assets/
+├── resources/                      files that the programs read
 │   └── smallNetwork.onnx           the network, saved by export_onnx.py
 └── src/example_project/            all the code, C++ and Python side by side
     ├── models/                     defines the network
@@ -318,5 +320,6 @@ From here on, replace the example's code with yours:
 | `No solution found when resolving dependencies` | `pyproject.toml` asks for a version robotFarm does not have. The message names the one that is available; its comments explain the rest. |
 | `Could not find a package configuration file provided by ...` | Pass `-DCMAKE_PREFIX_PATH=/opt/robotFarm`, as in step 2. |
 | `No module named 'example_project_engine'` | The program uses C++. Build with CMake, then start it with `./build/bin/python`, as in step 4. |
+| `Choose a directory for the installation` | Add `--prefix install` to the install command, as in step 4. |
 | ONNX Runtime refuses to load your own network on the GPU | Part of the network has no GPU version. The example forbids the slow CPU fallback on purpose; remove `disable_cpu_ep_fallback` to allow it. |
 | TensorRT says that `IAttention` needs a newer GPU | Keep `decompose_attention=True`, as in `torch_tensorrt.py`. |

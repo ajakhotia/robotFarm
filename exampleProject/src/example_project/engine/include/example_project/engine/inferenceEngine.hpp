@@ -30,7 +30,7 @@ enum class Provider : std::uint8_t
 ///
 /// Example:
 ///
-///     auto engine = InferenceEngine{"assets/smallNetwork.onnx", Provider::Cuda};
+///     auto engine = InferenceEngine{"resources/smallNetwork.onnx", Provider::Cuda};
 ///     const auto output = engine.run(std::vector<float>(engine.inputSize()));
 class InferenceEngine
 {

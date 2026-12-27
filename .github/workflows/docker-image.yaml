@@ -557,7 +557,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/runInference --model assets/smallNetwork.onnx --provider cuda
+            ./build/bin/runInference --model resources/smallNetwork.onnx --provider cuda
 
       # Run the network from C++ through TensorRT.
       - name: cpp-tensorrt
@@ -565,7 +565,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/runInference --model assets/smallNetwork.onnx --provider tensorrt
+            ./build/bin/runInference --model resources/smallNetwork.onnx --provider tensorrt
 
       # Run the network with PyTorch.
       - name: python-pytorch
@@ -589,7 +589,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.models.export_onnx --output assets/smallNetwork.onnx
+            uv run -m example_project.models.export_onnx --output resources/smallNetwork.onnx
 
       # Run the exported network with ONNX Runtime.
       - name: python-onnx-runtime
@@ -597,7 +597,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.onnx_runtime --model assets/smallNetwork.onnx
+            uv run -m example_project.inference.onnx_runtime --model resources/smallNetwork.onnx
 
       # Run a Python program that calls the C++ library, from the build tree.
       - name: hybrid-module
@@ -605,7 +605,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+            ./build/bin/python -m example_project.inference.cpp_engine --model resources/smallNetwork.onnx
 
       # Run a Python program that starts the C++ program, from the build tree.
       - name: hybrid-build-tree
@@ -613,7 +613,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/compare-providers --model assets/smallNetwork.onnx
+            ./build/bin/compare-providers --model resources/smallNetwork.onnx
 
       # Run it from the install tree.
       - name: hybrid-install-tree
@@ -623,9 +623,9 @@ jobs:
           docker exec ${{ steps.start-container.outputs.container }}                                \
             cmake --install build --prefix install
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./install/bin/compare-providers --model assets/smallNetwork.onnx
+            ./install/bin/compare-providers --model install/share/exampleProject/resources/smallNetwork.onnx
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./install/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+            ./install/bin/python -m example_project.inference.cpp_engine --model install/share/exampleProject/resources/smallNetwork.onnx
 
       # Free the disk space on the runner, which outlives this job.
       - name: remove-container

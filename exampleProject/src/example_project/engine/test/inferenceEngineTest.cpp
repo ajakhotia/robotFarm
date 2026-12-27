@@ -17,7 +17,7 @@ constexpr auto kOutputSize = std::size_t{10};
 
 InferenceEngine cpuEngine()
 {
-  return InferenceEngine{"assets/smallNetwork.onnx", Provider::Cpu};
+  return InferenceEngine{"resources/smallNetwork.onnx", Provider::Cpu};
 }
 
 TEST(InferenceEngine, readsTheInputSizeFromTheModel)
@@ -47,7 +47,7 @@ TEST(InferenceEngine, rejectsAnInputOfTheWrongSize)
 
 TEST(InferenceEngine, rejectsAMissingModel)
 {
-  EXPECT_THROW((InferenceEngine{"assets/missing.onnx", Provider::Cpu}), std::exception);
+  EXPECT_THROW((InferenceEngine{"resources/missing.onnx", Provider::Cpu}), std::exception);
 }
 
 TEST(ProviderFromName, knowsEveryProvider)

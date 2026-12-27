@@ -37,6 +37,15 @@ add_custom_target(pythonEnvironment ALL
   DEPENDS
     pythonEnvironment.stamp)
 
+# Refuse to install into the system's own directories, which includes CMake's default, /usr/local.
+# The Python environment would replace the "python3" of every program on the computer.
+install(CODE [[
+  if(CMAKE_INSTALL_PREFIX MATCHES "^/usr(/local)?/?$")
+    message(FATAL_ERROR
+      "Choose a directory for the installation, because it becomes a Python environment:\n"
+      "  cmake --install <build directory> --prefix <directory>")
+  endif()]])
+
 # The install directory gets its own copy, so it keeps working without this repository.
 # --reinstall-package replaces an earlier copy that has the same version number.
 install(CODE [[
@@ -60,6 +69,9 @@ install(CODE "
 # Each directory with C++ code has its own CMakeLists.txt. Add a line here for each new one.
 add_subdirectory(src/example_project/engine)
 add_subdirectory(src/example_project/bindings)
+
+# Install the files that the programs read.
+install(DIRECTORY resources DESTINATION share/exampleProject)
 
 
 #[[ Let other CMake projects use this one: find_package(exampleProject) gives them the library as
