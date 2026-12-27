@@ -1,6 +1,6 @@
 """Writes the network to an ONNX file, which ONNX Runtime and the C++ engine load."""
 
-import sys
+import argparse
 
 import torch
 
@@ -19,4 +19,6 @@ def main(model_path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, help="The ONNX file to write.")
+    main(parser.parse_args().output)

@@ -1,30 +1,49 @@
 # exampleProject
 
-This directory shows what your own repository would look like when it uses robotFarm. Picture it as
-the root of a repository called `exampleProject`, and make yours look like this one.
+Start here if you want to begin a project that uses robotFarm. This directory is a small, complete
+project that you can run, read, and then copy to make your own.
 
-Do not model your repository on robotFarm itself, the directory above. robotFarm builds the
-libraries and installs them in `/opt/robotFarm`. A project like this one only uses them.
+**Your repository should look like this directory.** It should not look like robotFarm, the
+repository this directory sits in. robotFarm builds the libraries and installs them in
+`/opt/robotFarm`; your project only uses them.
 
-The project runs a small neural network on the GPU, from C++ and from Python.
+The example runs a small neural network on the GPU, from C++ and from Python. You do not need to
+understand neural networks to follow it.
 
+Work through the steps in order:
+
+1. [Start the container](#1-start-the-container)
+2. [Build and run the C++ code](#2-build-and-run-the-c-code)
+3. [Run the Python code](#3-run-the-python-code)
+4. [Use C++ and Python together](#4-use-c-and-python-together)
+5. [Read the files](#5-read-the-files)
+6. [Make it your own](#6-make-it-your-own)
+
+## 1. Start the container
+
+A container is a ready-made Linux system that runs on your computer. robotFarm's container already
+has the compilers and all the libraries, so there is nothing else to set up.
+
+You need a Linux computer with an NVIDIA GPU, and these three things installed on it:
+
+- [NVIDIA's GPU driver](https://www.nvidia.com/drivers)
+- [Docker](https://docs.docker.com/engine/install)
+- the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+  which lets containers use the GPU
+
+Get the code:
+
+```bash
+git clone https://github.com/ajakhotia/robotFarm.git
 ```
-exampleProject/                     your repository
-├── CMakeLists.txt                  builds the C++ code
-├── pyproject.toml                  describes the Python project and what it needs
-├── assets/
-│   └── smallNetwork.onnx           the network, exported from Python
-└── src/example_project/
-    ├── engine/                     C++ library, a C++ program, and Python bindings
-    ├── models/                     Python: the network, and its export to ONNX
-    └── inference/                  Python: one program for each way to run the network
+
+Go to this directory:
+
+```bash
+cd robotFarm/exampleProject
 ```
 
-## Start the container
-
-You need an NVIDIA GPU and the
-[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
-From this directory, run:
+Start the container. The first start downloads about 15 GB:
 
 ```bash
 docker run --rm -it --gpus all                                                                     \
@@ -33,39 +52,69 @@ docker run --rm -it --gpus all                                                  
   ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest
 ```
 
-Run all the commands below in that shell. The C++ and the Python workflow do not depend on each
-other.
+You are now in a shell inside the container. It may greet you with `I have no name!`, which is
+harmless. This directory appears there as `/home/exampleProject`: edit the files on your computer
+with any editor, and the container sees the changes.
 
-## C++ workflow
-
-Configure the build. `CMAKE_PREFIX_PATH` tells CMake where robotFarm's libraries are:
+Check that the container can use your GPU. This prints a table with its name:
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/robotFarm
+nvidia-smi
 ```
 
-Compile:
+Type all the commands in steps 2 to 4 in this shell. To leave it, type `exit`.
+
+## 2. Build and run the C++ code
+
+If your project will use only Python, skip to step 3.
+
+Prepare the build:
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/robotFarm
+```
+
+- `CMAKE_BUILD_TYPE=Release` asks for fast code. Use `Debug` when you want to step through it with a
+  debugger.
+- `CMAKE_PREFIX_PATH` tells CMake where robotFarm's libraries are.
+
+Compile. Repeat this command whenever you change a C++ file:
 
 ```bash
 cmake --build build
 ```
 
-Run the network with ONNX Runtime's CUDA provider:
+Run the tests, which check that the C++ code does what it promises:
 
 ```bash
-./build/bin/runInference assets/smallNetwork.onnx cuda
+ctest --test-dir build
 ```
 
-Run it with the TensorRT provider:
+Run the network on the GPU:
 
 ```bash
-./build/bin/runInference assets/smallNetwork.onnx tensorrt
+./build/bin/runInference --model assets/smallNetwork.onnx --provider cuda
 ```
 
-## Python workflow
+It runs the network on the GPU and on the CPU, and compares the two results:
 
-`uv run` does everything in one step: it creates the environment, installs what `pyproject.toml`
-lists, compiles the C++ engine, and runs the program. It repeats only what your changes require.
+```
+C++ with cuda matches the CPU.
+```
+
+Run it again with TensorRT, NVIDIA's library for running networks faster:
+
+```bash
+./build/bin/runInference --model assets/smallNetwork.onnx --provider tensorrt
+```
+
+Every program here explains its options when you add `--help`.
+
+## 3. Run the Python code
+
+`uv` manages the Python side. `uv run` creates the project's Python environment, installs the
+libraries, compiles the C++ code that Python uses, and starts the program. The first run takes
+longer; later runs repeat only what has changed.
 
 Run the network with PyTorch:
 
@@ -73,49 +122,191 @@ Run the network with PyTorch:
 uv run -m example_project.inference.pytorch
 ```
 
-Run it with Torch-TensorRT:
+It ends with:
+
+```
+PyTorch on the GPU matches the CPU.
+torch.compile on the GPU matches the CPU.
+```
+
+That is all you need to run Python code. The programs below show the other ways to run the same
+network, and each one also ends by saying that it matches the CPU.
+
+Run it with TensorRT, from within PyTorch:
 
 ```bash
 uv run -m example_project.inference.torch_tensorrt
 ```
 
-Export it to ONNX, the format that ONNX Runtime and the C++ engine read:
+Save the network to a file in the ONNX format, which programs without PyTorch can read:
 
 ```bash
-uv run -m example_project.models.export_onnx assets/smallNetwork.onnx
+uv run -m example_project.models.export_onnx --output assets/smallNetwork.onnx
 ```
 
-Run the exported network with ONNX Runtime:
+Run that file with ONNX Runtime:
 
 ```bash
-uv run -m example_project.inference.onnx_runtime assets/smallNetwork.onnx
+uv run -m example_project.inference.onnx_runtime --model assets/smallNetwork.onnx
 ```
 
-Run it with this project's own C++ engine, called from Python:
+Run that file with the C++ code from step 2, called from Python:
 
 ```bash
-uv run -m example_project.inference.cpp_engine assets/smallNetwork.onnx
+uv run -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
 ```
 
-Every program compares the GPU's result with the CPU's, and fails if they differ.
+## 4. Use C++ and Python together
 
-## Start your own project
+Many projects have Python programs that start C++ programs. CMake prepares for that: when you ran
+`cmake --build build` in step 2, it also made the `build` directory a Python environment. All the
+programs are in one place, `build/bin`: Python, your Python commands and your C++ programs.
 
-1. Copy this directory into a new repository.
-2. Rename `exampleProject` and `example_project` to your project's name, including the
-   `example-project` entries in `pyproject.toml`.
-3. List the robotFarm libraries you use: in `find_package` calls for C++, and under `dependencies`
-   in `pyproject.toml` for Python.
+`compare-providers` is a Python program that runs the C++ program `runInference` twice, once with
+CUDA and once with TensorRT:
 
-These settings are easy to miss:
+```bash
+./build/bin/compare-providers --model assets/smallNetwork.onnx
+```
 
-| Setting | Where | Without it |
+You can run any of the Python programs from step 3 this way too:
+
+```bash
+./build/bin/python -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+```
+
+While you develop, work from `build`. After you edit a Python file, just run the program again.
+After you edit a C++ file, run `cmake --build build` first.
+
+When the project is finished, install it. This makes a clean copy in the `install` directory, with
+only what is needed to run it:
+
+```bash
+cmake --install build --prefix install
+```
+
+The same program now runs from there, and uses the C++ program that was installed with it:
+
+```bash
+./install/bin/compare-providers --model assets/smallNetwork.onnx
+```
+
+To install somewhere else, change the directory after `--prefix`. Do not move it afterwards: a
+Python environment works only where it was created.
+
+You have now seen three Python environments. They hold the same libraries:
+
+| Environment | Made by | Use it to |
 |---|---|---|
-| `[[tool.uv.index]]` | `pyproject.toml` | Python packages come from PyPI instead of robotFarm. |
-| `extra-build-variables` | `pyproject.toml` | uv cannot find robotFarm's C++ libraries when it compiles, unless the environment sets `CMAKE_PREFIX_PATH`. |
-| `cache-keys` | `pyproject.toml` | uv keeps using the old C++ build after you edit a C++ file. |
-| `disable_cpu_ep_fallback` | your code | ONNX Runtime runs what the GPU cannot on the CPU, without an error. |
-| `decompose_attention` | your code | Torch-TensorRT fails on networks with attention on GPUs older than CUDA capability 8.0. |
+| `.venv` | `uv run` | work on Python code only |
+| `build` | `cmake --build build` | work on C++, or on Python that starts C++ programs |
+| `install` | `cmake --install build --prefix install` | run the finished project |
 
-Leave `uv.lock` out of version control: it records the checksum of each robotFarm wheel, which
-changes when robotFarm is rebuilt.
+## 5. Read the files
+
+```
+exampleProject/                     the root of your repository
+├── pyproject.toml                  describes the Python project and the libraries it needs
+├── CMakeLists.txt                  describes the C++ build
+├── assets/
+│   └── smallNetwork.onnx           the network, saved by export_onnx.py
+└── src/example_project/            all the code, C++ and Python side by side
+    ├── models/                     defines the network
+    ├── inference/                  the Python programs that run it
+    └── engine/                     the C++ code
+```
+
+Read them in this order:
+
+1. `src/example_project/models/small_network.py` defines the network.
+2. `src/example_project/inference/pytorch.py` runs it. The other programs in `inference/` do the
+   same with other libraries.
+3. `pyproject.toml` lists the libraries and explains how to choose their versions.
+4. `CMakeLists.txt`, and the one in `src/example_project/engine/`, describe the C++ build.
+   `src/example_project/inference/compare_providers.py` shows how Python finds a C++ program.
+5. `src/example_project/engine/` holds the C++ code. Read its files in this order:
+   - `include/example_project/engine/inferenceEngine.hpp` declares the class that runs a network.
+   - `src/inferenceEngine.cpp` is the code of that class.
+   - `src/runInference.cpp` is the C++ program from step 2.
+   - `src/bindings.cpp` makes the class available to Python.
+   - `test/inferenceEngineTest.cpp` tests the class.
+
+## 6. Make it your own
+
+These steps call the new project `my-robot`; use your own name instead. Run them on your computer,
+not in the container.
+
+Copy the files into a new directory beside robotFarm, leaving out what the earlier steps generated:
+
+```bash
+rsync -a --exclude .venv --exclude build --exclude install --exclude uv.lock --exclude __pycache__ ./ ../../my-robot
+```
+
+Go there:
+
+```bash
+cd ../../my-robot
+```
+
+Rename the directory that holds the code:
+
+```bash
+mv src/example_project src/my_robot
+```
+
+Rename the directory that holds the C++ headers:
+
+```bash
+mv src/my_robot/engine/include/example_project src/my_robot/engine/include/my_robot
+```
+
+Rename the project inside the files. The name has three spellings, for Python code, for
+`pyproject.toml` and for CMake:
+
+```bash
+grep -rIlE 'example_project|example-project|exampleProject' .                                       \
+  | xargs sed -i 's/example_project/my_robot/g; s/example-project/my-robot/g; s/exampleProject/myRobot/g'
+```
+
+Make it a Git repository:
+
+```bash
+git init
+```
+
+Start the container as in step 1, now from this directory:
+
+```bash
+docker run --rm -it --gpus all                                                                     \
+  --user "$(id -u):$(id -g)" --env HOME=/tmp                                                       \
+  --volume "${PWD}:/home/myRobot" --workdir /home/myRobot                                          \
+  ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:latest
+```
+
+Check that your project works under its new name:
+
+```bash
+uv run -m my_robot.inference.pytorch
+```
+
+From here on, replace the example's code with yours:
+
+| To | Do this |
+|---|---|
+| add a Python program | Create `src/my_robot/<package>/<program>.py` and an empty `__init__.py` beside it. Run it with `uv run -m my_robot.<package>.<program>`. |
+| give a Python program its own command | Add it under `[project.scripts]` in `pyproject.toml`. |
+| use another Python library | Add it to `dependencies` in `pyproject.toml`. |
+| add a C++ test | Add a `TEST` to a file in `src/my_robot/engine/test/`. |
+| use another C++ library | Add `find_package` and `target_link_libraries` to `src/my_robot/engine/CMakeLists.txt`. |
+| write only Python | Delete `CMakeLists.txt`, `src/my_robot/engine/`, and `cpp_engine.py` and `compare_providers.py` in `src/my_robot/inference/`. In `pyproject.toml`, delete `[project.scripts]`, `extra-build-variables`, `[tool.scikit-build.wheel]` and `cache-keys`, and set `[build-system]` to `requires = ["uv_build"]` and `build-backend = "uv_build"`. |
+| write only C++ | Delete `pyproject.toml`, the last section of `CMakeLists.txt`, and in `src/my_robot/` everything except `engine/`. In `engine/`, delete `src/bindings.cpp`, `__init__.py` and the `if(SKBUILD)` section of its `CMakeLists.txt`. |
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `could not select device driver "" with capabilities: [[gpu]]` | Install the NVIDIA Container Toolkit from step 1, then restart Docker. |
+| `No solution found when resolving dependencies` | `pyproject.toml` asks for a version robotFarm does not have. The message names the one that is available; its comments explain the rest. |
+| `Could not find a package configuration file provided by ...` | Pass `-DCMAKE_PREFIX_PATH=/opt/robotFarm`, as in step 2. |
+| ONNX Runtime refuses to load your own network on the GPU | Part of the network has no GPU version. The example forbids the slow CPU fallback on purpose; remove `disable_cpu_ep_fallback` to allow it. |
+| TensorRT says that `IAttention` needs a newer GPU | Keep `decompose_attention=True`, as in `torch_tensorrt.py`. |

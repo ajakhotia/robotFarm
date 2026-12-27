@@ -1,11 +1,61 @@
+# This file describes the C++ build. You run it with cmake; uv runs it for you.
+
 cmake_minimum_required(VERSION 3.27)
 project(exampleProject VERSION 0.1.0 LANGUAGES CXX)
 
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+# uv sets SKBUILD when it runs this build to make the Python module, which needs no tests.
+if(NOT SKBUILD)
+  include(CTest)
 endif()
 
-# Installed files find robotFarm's libraries where they were linked, without LD_LIBRARY_PATH.
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
-
+# Each directory with C++ code has its own CMakeLists.txt. Add a line here for each new one.
 add_subdirectory(src/example_project/engine)
+
+
+#[[ Make the build directory and the install directory Python virtual environments too. The Python
+    and the C++ programs then sit side by side in their bin/ directory, and a Python program finds a
+    C++ program next to its own interpreter. ]]
+if(NOT SKBUILD)
+  # The build directory uses the Python files in src/ directly (--editable), so this runs again only
+  # when the C++ code or pyproject.toml changes. --allow-existing keeps what CMake put there.
+  add_custom_command(
+    OUTPUT
+      pythonEnvironment.stamp
+    COMMAND
+      uv venv --quiet --allow-existing ${PROJECT_BINARY_DIR}
+    COMMAND
+      uv pip install --quiet --python ${PROJECT_BINARY_DIR} --editable ${PROJECT_SOURCE_DIR}
+    COMMAND
+      ${CMAKE_COMMAND} -E touch ${PROJECT_BINARY_DIR}/pythonEnvironment.stamp
+    DEPENDS
+      exampleProject::engine
+      src/example_project/engine/src/bindings.cpp
+      pyproject.toml
+    WORKING_DIRECTORY
+      ${PROJECT_SOURCE_DIR}
+    COMMENT
+      "Installing the Python project into the build directory"
+    VERBATIM)
+
+  add_custom_target(pythonEnvironment ALL
+    DEPENDS
+      pythonEnvironment.stamp)
+
+  # The install directory gets its own copy, so it keeps working without this repository.
+  # --reinstall-package replaces an earlier copy that has the same version number.
+  install(CODE [[
+    execute_process(
+      COMMAND
+        uv venv --quiet --allow-existing ${CMAKE_INSTALL_PREFIX}
+      COMMAND_ERROR_IS_FATAL
+        ANY)]])
+  install(CODE "
+    execute_process(
+      COMMAND
+        uv pip install --quiet --python \${CMAKE_INSTALL_PREFIX}
+          --reinstall-package example-project ${PROJECT_SOURCE_DIR}
+      WORKING_DIRECTORY
+        ${PROJECT_SOURCE_DIR}
+      COMMAND_ERROR_IS_FATAL
+        ANY)")
+endif()

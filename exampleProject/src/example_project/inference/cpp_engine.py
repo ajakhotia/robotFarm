@@ -1,6 +1,6 @@
 """Runs an ONNX file on the GPU with this project's own C++ engine."""
 
-import sys
+import argparse
 
 import numpy as np
 
@@ -19,4 +19,6 @@ def main(model_path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", required=True, help="The network to run, an ONNX file.")
+    main(parser.parse_args().model)

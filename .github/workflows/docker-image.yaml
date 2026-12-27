@@ -525,22 +525,31 @@ jobs:
       - name: start-container
         id: start-container
         run: |
-          container=$(docker run --detach --rm --init --gpus all                                    \
+          container=$(docker run --detach --init --gpus all                                         \
             --user "$(id -u):$(id -g)" --env HOME=/tmp --env CMAKE_PREFIX_PATH=                     \
             --volume "${PWD}/exampleProject:/home/exampleProject" --workdir /home/exampleProject    \
             "${{ matrix.image.image }}" sleep infinity)
           echo "container=${container}" >> "${GITHUB_OUTPUT}"
 
-      # Compile the C++ library and program.
+      # Compile the C++ code, and make the build tree a Python environment.
       # Each step from here on runs even if an earlier one failed, so one run shows every broken route.
       - name: cpp-build
         id: cpp-build
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/robotFarm
+            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release                                 \
+              -DCMAKE_PREFIX_PATH=/opt/robotFarm
           docker exec ${{ steps.start-container.outputs.container }}                                \
             cmake --build build
+
+      # Test the C++ library.
+      - name: cpp-test
+        id: cpp-test
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ctest --test-dir build --output-on-failure
 
       # Run the network from C++ through CUDA.
       - name: cpp-cuda
@@ -548,7 +557,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/runInference assets/smallNetwork.onnx cuda
+            ./build/bin/runInference --model assets/smallNetwork.onnx --provider cuda
 
       # Run the network from C++ through TensorRT.
       - name: cpp-tensorrt
@@ -556,7 +565,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            ./build/bin/runInference assets/smallNetwork.onnx tensorrt
+            ./build/bin/runInference --model assets/smallNetwork.onnx --provider tensorrt
 
       # Run the network with PyTorch.
       - name: python-pytorch
@@ -580,7 +589,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.models.export_onnx assets/smallNetwork.onnx
+            uv run -m example_project.models.export_onnx --output assets/smallNetwork.onnx
 
       # Run the exported network with ONNX Runtime.
       - name: python-onnx-runtime
@@ -588,7 +597,7 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.onnx_runtime assets/smallNetwork.onnx
+            uv run -m example_project.inference.onnx_runtime --model assets/smallNetwork.onnx
 
       # Run the exported network with the C++ engine, called from Python.
       - name: python-cpp-engine
@@ -596,14 +605,32 @@ jobs:
         if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
         run: |
           docker exec ${{ steps.start-container.outputs.container }}                                \
-            uv run -m example_project.inference.cpp_engine assets/smallNetwork.onnx
+            uv run -m example_project.inference.cpp_engine --model assets/smallNetwork.onnx
+
+      # Run a Python program that starts the C++ program, from the build tree.
+      - name: hybrid-build-tree
+        id: hybrid-build-tree
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ./build/bin/compare-providers --model assets/smallNetwork.onnx
+
+      # Run it from the install tree.
+      - name: hybrid-install-tree
+        id: hybrid-install-tree
+        if: ${{ !cancelled() && steps.start-container.outcome == 'success' }}
+        run: |
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            cmake --install build --prefix install
+          docker exec ${{ steps.start-container.outputs.container }}                                \
+            ./install/bin/compare-providers --model assets/smallNetwork.onnx
 
       # Free the disk space on the runner, which outlives this job.
       - name: remove-container
         id: remove-container
         if: ${{ always() && steps.start-container.outcome == 'success' }}
         run: |
-          docker stop --timeout 1 "${{ steps.start-container.outputs.container }}"
+          docker rm --force "${{ steps.start-container.outputs.container }}"
           docker image rm "${{ matrix.image.image }}"
 
 

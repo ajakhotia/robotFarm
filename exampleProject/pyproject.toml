@@ -1,41 +1,97 @@
-[build-system]
-requires = ["scikit-build-core>=1.1.1", "pybind11>=3"]
-build-backend = "scikit_build_core.build"
+# This file describes the Python project: its name, what it needs, and how to build it.
+# uv reads it each time you type "uv run".
+
+
+# 1. The project ----------------------------------------------------------------------------------
 
 [project]
 name = "example-project"
 version = "0.1.0"
+
+# robotFarm's wheels are built for Python 3.14 only.
 requires-python = "==3.14.*"
+
+# The libraries the project imports. Each one is pinned to a release series: "==2.16.*" accepts
+# 2.16.0 and 2.16.1, and refuses 2.15 and 2.17. A fix can then arrive without any change here, and
+# a larger update waits until you edit the number.
+#
+# Other ways to write a version, with torch as the example:
+#
+#   "torch"                   any version
+#   "torch>=2.16"             2.16 or anything newer, 3.0 included
+#   "torch>=2.16,<3"          2.16 or newer, but not 3.0
+#   "torch==2.16.*"           any 2.16 release: the form used below
+#   "torch==2.16.0"           exactly 2.16.0
+#
+# robotFarm's versions end in "+robotfarm", for example 2.16.0+robotfarm. Leave that ending out:
+# "==2.16.0" and "==2.16.*" both match it.
+#
+# robotFarm holds one version of each of its libraries. If you ask for another one, uv stops and
+# names the version that is available:
+#
+#   Because only torch==2.16.0+robotfarm is available and your project depends on torch==2.15.*,
+#   we can conclude that your project's requirements are unsatisfiable.
+#
+# Change the number here to the one uv names. To see everything robotFarm offers, run:
+#
+#   ls /opt/robotFarm/share/robotFarm/wheels
 dependencies = [
-  "numpy",
-  "onnx",
-  "onnxruntime-gpu",
-  "onnxscript",
-  "tensorrt",
-  "torch",
-  "torch-tensorrt",
+  # From robotFarm.
+  "onnx==1.23.*",
+  "onnxruntime-gpu==1.32.*",
+  "tensorrt==11.5.*",
+  "torch==2.16.*",
+  "torch-tensorrt==2.16.*",
+
+  # From PyPI, the public Python package index, because robotFarm does not build them.
+  "numpy==2.5.*",
+  "onnxscript==0.7.*",
 ]
 
+# Programs that get a command of their own: "compare-providers" runs main() in that module.
+[project.scripts]
+compare-providers = "example_project.inference.compare_providers:main"
+
+
+# 2. Where the libraries come from ----------------------------------------------------------------
+
+# uv looks for a Python package here first, and on PyPI only if robotFarm does not have it.
+[[tool.uv.index]]
+name = "robotfarm"
+url = "/opt/robotFarm/share/robotFarm/wheels"
+format = "flat"
+
+# CMake finds robotFarm's C++ libraries here when uv compiles the engine package. The name on the
+# left is the project's name from section 1.
+[tool.uv.extra-build-variables]
+example-project = { CMAKE_PREFIX_PATH = "/opt/robotFarm" }
+
+
+# 3. How the project is built ---------------------------------------------------------------------
+
+# scikit-build-core runs CMakeLists.txt, and pybind11 lets Python call C++.
+# A project without C++ does not need them; it can use "uv_build" instead.
+[build-system]
+requires = ["scikit-build-core==1.*", "pybind11==3.*"]
+build-backend = "scikit_build_core.build"
+
+# The directory that holds the Python packages.
 [tool.scikit-build.wheel]
 packages = ["src/example_project"]
 
 [tool.uv]
+# Use the Python installed in the container instead of downloading another one.
 python-preference = "only-system"
-# uv recompiles the engine package when one of these files changes.
+
+# Copy the libraries into the environment. uv's default, a hard link, cannot cross from the
+# container's disk to yours, and uv would warn about it each time.
+link-mode = "copy"
+
+# Compile the C++ code again when one of these files changes. Without this list, uv would keep
+# using the old build after you edit a C++ file.
 cache-keys = [
   { file = "pyproject.toml" },
   { file = "**/CMakeLists.txt" },
   { file = "src/**/*.cpp" },
   { file = "src/**/*.hpp" },
 ]
-
-# Where CMake finds robotFarm's C++ libraries when uv compiles the engine package. This is an
-# environment variable, because scikit-build-core sets the CMake variable to find pybind11.
-[tool.uv.extra-build-variables]
-example-project = { CMAKE_PREFIX_PATH = "/opt/robotFarm" }
-
-# Where uv finds robotFarm's Python wheels.
-[[tool.uv.index]]
-name = "robotfarm"
-url = "/opt/robotFarm/share/robotFarm/wheels"
-format = "flat"
