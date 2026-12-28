@@ -15,6 +15,19 @@ if("${CMAKE_BUILD_TYPE}" STREQUAL "")
   set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Cmake build type [Default: Release]" FORCE)
 endif()
 
+# One job per 8 GB of memory by default. CMAKE_BUILD_PARALLEL_LEVEL limits every project, these too.
+cmake_host_system_information(RESULT ROBOT_FARM_MEMORY_MIB QUERY TOTAL_PHYSICAL_MEMORY)
+math(EXPR ROBOT_FARM_DEFAULT_HEAVY_COMPILE_JOBS "${ROBOT_FARM_MEMORY_MIB} / 8192")
+if(ROBOT_FARM_DEFAULT_HEAVY_COMPILE_JOBS EQUAL 0)
+  set(ROBOT_FARM_DEFAULT_HEAVY_COMPILE_JOBS 1)
+endif()
+set(ROBOT_FARM_HEAVY_COMPILE_JOBS ${ROBOT_FARM_DEFAULT_HEAVY_COMPILE_JOBS} CACHE STRING
+  "Parallel compile jobs for projects whose files need up to 6 GB each [Default: memory / 8 GB]")
+if(NOT ROBOT_FARM_HEAVY_COMPILE_JOBS MATCHES "^[1-9][0-9]*$")
+  message(FATAL_ERROR
+    "ROBOT_FARM_HEAVY_COMPILE_JOBS must be a positive integer, not \"${ROBOT_FARM_HEAVY_COMPILE_JOBS}\".")
+endif()
+
 # Carries list values through ExternalProject_Add (paired with LIST_SEPARATOR).
 set(ROBOT_FARM_LIST_SEPARATOR "|")
 

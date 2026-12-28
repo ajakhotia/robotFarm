@@ -28,6 +28,7 @@ the `cmake` command in [docker/ubuntu.dockerfile](../docker/ubuntu.dockerfile) f
 | `-DROBOT_FARM_<NAME>_URL=<url>` or `-DROBOT_FARM_<NAME>_GIT_TAG=<tag>` | Builds another version. robotFarm's patch for that library is then not applied. |
 | `-DROBOT_FARM_PYTHON_EXECUTABLE=<path>` | Builds the wheels for this Python. The default is `python3.14`. |
 | `-DROBOT_FARM_SKIP_Python3ExternalProject=OFF` | Also builds Python itself from source. |
+| `-DROBOT_FARM_HEAVY_COMPILE_JOBS=<jobs>` | Compiles this many files at once in ONNX Runtime, whose files need up to 6 GB of memory each. The default is one for each 8 GB of the machine's memory. `CMAKE_BUILD_PARALLEL_LEVEL`, the limit for every library, applies as well. |
 | `-DROBOT_FARM_DOWNLOAD_DIR=<directory>` | Keeps downloaded sources here for later builds. |
 | `-DOPENCV_ENABLE_NONFREE=ON` | Enables OpenCV's patented algorithms. Check their licenses first. |
 | `-DBUILD_SHARED_LIBS=OFF` | Builds static libraries. Libraries that only work as shared ones, such as Gazebo and PyTorch, are left out. |
@@ -137,7 +138,8 @@ sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependen
 ### 6. Build and install
 
 This runs one compile job for each 4 GB of memory, up to the number of processor cores.
-ONNX Runtime needs more memory per file, so robotFarm limits it to one job for each 8 GB by itself:
+ONNX Runtime needs up to 6 GB for one file, so it has a lower limit of its own, one job for each 8 GB.
+To change that limit, configure with `-DROBOT_FARM_HEAVY_COMPILE_JOBS=<jobs>`:
 
 ```bash
 memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&             \
