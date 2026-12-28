@@ -10,6 +10,7 @@ set(ROBOT_FARM_DOWNLOAD_DIR "" CACHE PATH
 ##   robot_farm_add_project(<name>
 ##     [SHARED_ONLY]
 ##     [SKIP_BY_DEFAULT]
+##     [HEAVY]
 ##     [WHEEL]
 ##     [URL <url> URL_HASH <algorithm>=<hash> | GIT_REPOSITORY <repository> GIT_TAG <tag>]
 ##     [PATCH <file>]
@@ -25,6 +26,8 @@ set(ROBOT_FARM_DOWNLOAD_DIR "" CACHE PATH
 ##   static builds.
 ## @param SKIP_BY_DEFAULT ROBOT_FARM_SKIP_<name> defaults to ON, for a project the host usually
 ##   provides.
+## @param HEAVY The project's files need several GB of memory each to compile. Heavy projects build one
+##   at a time, while other projects keep building beside them.
 ## @param WHEEL The project builds Python wheels into <BINARY_DIR>/dist with ROBOT_FARM_PYTHON;
 ##   once it installs, they are published to the wheelhouse (see robotFarmPython.cmake).
 ##
@@ -46,7 +49,7 @@ function(robot_farm_add_project RFAP_NAME)
     return()
   endif()
 
-  set(OPTIONS_ARGUMENTS SHARED_ONLY SKIP_BY_DEFAULT WHEEL)
+  set(OPTIONS_ARGUMENTS SHARED_ONLY SKIP_BY_DEFAULT HEAVY WHEEL)
   set(SINGLE_VALUE_ARGUMENTS URL URL_HASH GIT_REPOSITORY GIT_TAG PATCH)
   set(MULTI_VALUE_ARGUMENTS DEPENDS CMAKE_ARGS)
 
@@ -136,6 +139,10 @@ function(robot_farm_add_project RFAP_NAME)
 
     if(RFAP_PARAM_GIT_REPOSITORY)
       list(APPEND RFAP_ARGUMENTS GIT_SUBMODULES "")
+    endif()
+    # Ninja runs one step at a time among those that use the terminal.
+    if(RFAP_PARAM_HEAVY)
+      list(APPEND RFAP_ARGUMENTS USES_TERMINAL_BUILD ON)
     endif()
     if(DEFINED RFAP_PARAM_UNPARSED_ARGUMENTS)
       list(APPEND RFAP_ARGUMENTS "${RFAP_PARAM_UNPARSED_ARGUMENTS}")

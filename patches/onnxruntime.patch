@@ -22,6 +22,40 @@
        ${onnxruntime_EXTERNAL_LIBRARIES}
    )
  else()
+--- a/cmake/onnxruntime_cuda_source_filters.cmake
++++ b/cmake/onnxruntime_cuda_source_filters.cmake
+@@ -296,6 +296,11 @@ function(onnxruntime_filter_cuda_archs OUTPUT_VAR)
+   endif()
+ endfunction()
+ 
++# The kernels in these OBJECT libraries need several GB of memory each to compile. A job pool limits
++# how many compile at once without slowing down the rest of the build (Ninja generators only).
++set(onnxruntime_CUDA_KERNEL_JOB_POOL "" CACHE STRING
++    "Name of the pool in CMAKE_JOB_POOLS that the memory-intensive CUDA kernels compile in.")
++
+ # Create a CUDA OBJECT library for the in-tree CUDA EP and link it to the parent target.
+ # Uses config_cuda_provider_shared_module() for full configuration (includes, link libs,
+ # PCH, platform flags, etc.), then applies nvcc --threads.
+@@ -312,6 +317,9 @@ function(onnxruntime_add_cuda_object_library)
+ 
+   onnxruntime_add_object_library("${_ARG_NAME}" ${_ARG_SOURCES})
+   set_target_properties("${_ARG_NAME}" PROPERTIES CUDA_ARCHITECTURES "${_ARG_CUDA_ARCHITECTURES}")
++  if(onnxruntime_CUDA_KERNEL_JOB_POOL)
++    set_target_properties("${_ARG_NAME}" PROPERTIES JOB_POOL_COMPILE "${onnxruntime_CUDA_KERNEL_JOB_POOL}")
++  endif()
+   config_cuda_provider_shared_module("${_ARG_NAME}")
+   target_compile_options("${_ARG_NAME}" PRIVATE
+     "$<$<COMPILE_LANGUAGE:CUDA>:SHELL:--threads \"${_ARG_NVCC_THREADS}\">")
+@@ -339,6 +347,9 @@ function(onnxruntime_add_cuda_plugin_object_library)
+     CUDA_STANDARD 20
+     CUDA_STANDARD_REQUIRED ON
+   )
++  if(onnxruntime_CUDA_KERNEL_JOB_POOL)
++    set_target_properties("${_ARG_NAME}" PROPERTIES JOB_POOL_COMPILE "${onnxruntime_CUDA_KERNEL_JOB_POOL}")
++  endif()
+   target_include_directories("${_ARG_NAME}" PRIVATE
+     $<TARGET_PROPERTY:${_ARG_PARENT},INCLUDE_DIRECTORIES>)
+   target_compile_definitions("${_ARG_NAME}" PRIVATE
 --- a/cmake/onnxruntime_python.cmake
 +++ b/cmake/onnxruntime_python.cmake
 @@ -76,10 +76,6 @@

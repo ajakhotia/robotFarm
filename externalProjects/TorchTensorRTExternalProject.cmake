@@ -7,6 +7,7 @@
 set(TORCHTENSORRT_VERSION 2.16.0rc1)
 robot_farm_add_project(TorchTensorRTExternalProject
   SHARED_ONLY
+  HEAVY
   WHEEL
   URL "https://github.com/pytorch/TensorRT/archive/refs/tags/v2.16.0-rc1.tar.gz"
   URL_HASH SHA256=54f95e397b0dff3a6e43b8034119eb616e13dc7433f497a5ec6a21faad802976

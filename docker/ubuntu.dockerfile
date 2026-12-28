@@ -128,9 +128,17 @@ ENV CARGO_HOME=/var/cache/robotFarm/cargo
 # The cache mount is a separate file system, which uv cannot hard-link from.
 ENV UV_LINK_MODE=copy
 
+# Add Ninja 1.14, which is not released yet. It shares one pool of jobs with every build it starts.
+ADD https://github.com/ninja-build/ninja.git#c81aa3f9d4656974ddff6fa108705dc266b7cebf /tmp/ninja-src
+RUN cmake -S /tmp/ninja-src -B /tmp/ninja-build -G Ninja                                           \
+      -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release &&                                            \
+    cmake --build /tmp/ninja-build --target install &&                                             \
+    rm -rf /tmp/ninja-src /tmp/ninja-build
+
 # Compile every library and wheel, then drop the build tree.
 # Parallel jobs = min(cores, round(RAM / 4 GiB)), computed at run time to keep host RAM/cores out of the cache key.
-# ONNX Runtime's files need more memory, so its jobs = round(RAM / 5 GiB).
+# Ninja shares them among all libraries. Only ArduPilot's waf cannot join, and reads JOBS.
+# ONNX Runtime's largest kernels need more memory, so at most round(RAM / 6 GiB) of them compile at once.
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
     --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
     --mount=type=bind,source=pyproject.toml,target=/tmp/robotFarm-src/pyproject.toml,ro                                             \
@@ -145,21 +153,19 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \
-    onnxRuntimeJobs=$(awk '/MemTotal/ {jobs = int($2 / (5 * 1024 * 1024) + 0.5); print (jobs > 0 ? jobs : 1)}' /proc/meminfo) &&    \
-    export CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" &&                                                       \
-    export JOBS="${jobs}" MAX_JOBS="${jobs}" &&                                                                                     \
+    kernelJobs=$(awk '/MemTotal/ {jobs = int($2 / (6 * 1024 * 1024) + 0.5); print (jobs > 0 ? jobs : 1)}' /proc/meminfo) &&         \
     ccache --set-config=max_size=100G &&                                                                                            \
     ccache --zero-stats &&                                                                                                          \
     cmake -S /tmp/robotFarm-src                                                                                                     \
           -B /tmp/robotFarm-build                                                                                                   \
           --preset gnu-shared                                                                                                       \
           -DROBOT_FARM_DOWNLOAD_DIR=/var/cache/robotFarm/downloads                                                                  \
-          -DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=${onnxRuntimeJobs}                                                                  \
+          -DROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS=${kernelJobs}                                                                        \
           ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                    \
           ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                 \
           ${CUDA_ARCHITECTURES:+-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}} &&                                                \
-    cmake --build /tmp/robotFarm-build --parallel 1 &&                                                                              \
+    JOBS="${jobs}" cmake --build /tmp/robotFarm-build --parallel "${jobs}" -- --jobserver-pool &&                                   \
     ccache --show-stats &&                                                                                                          \
     uv cache prune &&                                                                                                               \
     rm -rf /tmp/robotFarm-build

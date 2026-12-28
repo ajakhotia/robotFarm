@@ -28,7 +28,7 @@ the `cmake` command in [docker/ubuntu.dockerfile](../docker/ubuntu.dockerfile) f
 | `-DROBOT_FARM_<NAME>_URL=<url>` or `-DROBOT_FARM_<NAME>_GIT_TAG=<tag>` | Builds another version. robotFarm's patch for that library is then not applied. Not supported for ONNX, ONNX Runtime, PyTorch, TorchVision and Torch-TensorRT, whose recipes need their patches. |
 | `-DROBOT_FARM_PYTHON_EXECUTABLE=<path>` | Builds the wheels for this Python. The default is `python3.14`. |
 | `-DROBOT_FARM_SKIP_Python3ExternalProject=OFF` | Also builds Python itself from source. |
-| `-DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=<jobs>` | Compiles at most this many files of ONNX Runtime at once. They need more memory than those of other libraries, so a good value is your memory divided by 5 GB: 6 on a 32 GB machine. Without it, only `CMAKE_BUILD_PARALLEL_LEVEL` limits ONNX Runtime, as it does every other library. |
+| `-DROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS=<jobs>` | Compiles at most this many of ONNX Runtime's largest CUDA kernels at once. They need more memory than other files, so a good value is your memory divided by 6 GB: 5 on a 32 GB machine. Without it, they compile like every other file. |
 | `-DROBOT_FARM_DOWNLOAD_DIR=<directory>` | Keeps downloaded sources here for later builds. |
 | `-DOPENCV_ENABLE_NONFREE=ON` | Enables OpenCV's patented algorithms. Check their licenses first. |
 | `-DBUILD_SHARED_LIBS=OFF` | Builds static libraries. Libraries that only work as shared ones, such as Gazebo and PyTorch, are left out. |
@@ -115,14 +115,14 @@ PATH="/usr/local/cuda/bin:${PATH}" cmake --preset gnu-shared                    
   -S .                                                                                             \
   -B <build_dir>                                                                                   \
   -DCMAKE_CUDA_ARCHITECTURES="<cuda_architectures>"                                                \
-  -DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=<onnxruntime_jobs>                                         \
+  -DROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS=<kernel_jobs>                                               \
   -DCMAKE_INSTALL_PREFIX="<install_prefix>"
 ```
 
 - `<build_dir>` -> An empty directory to build in, such as `/tmp/robotFarm-build`.
 - `<cuda_architectures>` -> Your GPU's compute capability without the dot, such as `89`, or
   `all-major` for every GPU generation. A Jetson AGX Orin is `87`, a Jetson AGX Thor `110`.
-- `<onnxruntime_jobs>` -> Your memory divided by 5 GB, such as `6` on a 32 GB machine.
+- `<kernel_jobs>` -> Your memory divided by 6 GB, such as `5` on a 32 GB machine.
 - `<install_prefix>` -> Where to install, such as `"${HOME}/opt/robotFarm"`. Use this path wherever
   the README says `/opt/robotFarm`.
 
@@ -140,7 +140,7 @@ sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependen
 ### 6. Build and install
 
 This runs one compile job for each 4 GB of memory, up to the number of processor cores. ONNX
-Runtime keeps to the lower number from step 4, because its files need more memory:
+Runtime's largest kernels keep to the lower number from step 4, because they need more memory:
 
 ```bash
 memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&             \
