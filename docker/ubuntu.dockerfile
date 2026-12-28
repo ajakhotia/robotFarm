@@ -130,6 +130,7 @@ ENV UV_LINK_MODE=copy
 
 # Compile every library and wheel, then drop the build tree.
 # Parallel jobs = min(cores, round(RAM / 4 GiB)), computed at run time to keep host RAM/cores out of the cache key.
+# ONNX Runtime's files need more memory, so its jobs = round(RAM / 5 GiB).
 RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists.txt,ro                                             \
     --mount=type=bind,source=CMakePresets.json,target=/tmp/robotFarm-src/CMakePresets.json,ro                                       \
     --mount=type=bind,source=pyproject.toml,target=/tmp/robotFarm-src/pyproject.toml,ro                                             \
@@ -144,6 +145,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
     cores=$(nproc) &&                                                                                                               \
     jobs=$(( memoryJobs < cores ? memoryJobs : cores )) &&                                                                          \
     jobs=$(( jobs > 0 ? jobs : 1 )) &&                                                                                              \
+    onnxRuntimeJobs=$(awk '/MemTotal/ {jobs = int($2 / (5 * 1024 * 1024) + 0.5); print (jobs > 0 ? jobs : 1)}' /proc/meminfo) &&    \
     export CMAKE_BUILD_PARALLEL_LEVEL="${jobs}" CARGO_BUILD_JOBS="${jobs}" &&                                                       \
     export JOBS="${jobs}" MAX_JOBS="${jobs}" &&                                                                                     \
     ccache --set-config=max_size=100G &&                                                                                            \
@@ -152,6 +154,7 @@ RUN --mount=type=bind,source=CMakeLists.txt,target=/tmp/robotFarm-src/CMakeLists
           -B /tmp/robotFarm-build                                                                                                   \
           --preset gnu-shared                                                                                                       \
           -DROBOT_FARM_DOWNLOAD_DIR=/var/cache/robotFarm/downloads                                                                  \
+          -DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=${onnxRuntimeJobs}                                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_C_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                    \
           ${COMPILER_LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                  \
           ${COMPILER_LAUNCHER:+-DCMAKE_CUDA_COMPILER_LAUNCHER=${COMPILER_LAUNCHER}}                                                 \

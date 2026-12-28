@@ -1,0 +1,85 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -15,7 +15,7 @@
+ if(WITH_CUDA)
+   enable_language(CUDA)
+   add_definitions(-D__CUDA_NO_HALF_OPERATORS__)
+-  add_definitions(-DWITH_CUDA)
++  add_definitions(-DWITH_CUDA -DNVJPEG_FOUND)
+   set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} --expt-relaxed-constexpr")
+ endif()
+ 
+@@ -84,7 +84,7 @@
+ 
+ set(TVCPP torchvision/csrc)
+ list(APPEND ALLOW_LISTED ${TVCPP} ${TVCPP}/io/image ${TVCPP}/io/image/cpu ${TVCPP}/io/image/cpu/giflib ${TVCPP}/models ${TVCPP}/ops
+-  ${TVCPP}/ops/cpu ${TVCPP}/io/image/cuda)
++  ${TVCPP}/ops/cpu ${TVCPP}/ops/quantized/cpu ${TVCPP}/io/image/cuda)
+ if(WITH_CUDA)
+     list(APPEND ALLOW_LISTED ${TVCPP}/ops/cuda)
+ endif()
+@@ -105,6 +105,8 @@
+   # ops/cuda/cuda_helpers.h) are only exposed when USE_CUDA is defined.
+   # https://github.com/pytorch/pytorch/blob/98e36864e640023a716e058d894ea2d20e76e5f7/torch/csrc/inductor/aoti_torch/c/shim.h#L573-L602
+   target_compile_definitions(${PROJECT_NAME} PRIVATE USE_CUDA)
++  find_package(CUDAToolkit REQUIRED)
++  target_link_libraries(${PROJECT_NAME} PRIVATE CUDA::nvjpeg)
+ endif()
+ 
+ if(WITH_MPS)
+--- a/setup.py
++++ b/setup.py
+@@ -427,10 +427,8 @@
+     with open("README.md") as f:
+         readme = f.read()
+ 
+-    extensions = [
+-        make_C_stable_extension(),
+-        make_image_stable_extension(),
+-    ]
++    # The Python package loads the installed libtorchvision.
++    extensions = []
+ 
+     setup(
+         name=package_name,
+--- a/torchvision/_internally_replaced_utils.py
++++ b/torchvision/_internally_replaced_utils.py
+@@ -1,6 +1,6 @@
+-import importlib.machinery
+ import os
+ 
++import torch
+ from torch.hub import _get_torch_home
+ 
+ 
+@@ -24,28 +24,5 @@
+ 
+ 
+ def _get_extension_path(lib_name):
+-
+-    lib_dir = os.path.dirname(__file__)
+-    if os.name == "nt":
+-        # Register the main torchvision library location on the default DLL path
+-        import ctypes
+-
+-        kernel32 = ctypes.WinDLL("kernel32.dll", use_last_error=True)
+-        with_load_library_flags = hasattr(kernel32, "AddDllDirectory")
+-        prev_error_mode = kernel32.SetErrorMode(0x0001)
+-
+-        if with_load_library_flags:
+-            kernel32.AddDllDirectory.restype = ctypes.c_void_p
+-
+-        os.add_dll_directory(lib_dir)
+-
+-        kernel32.SetErrorMode(prev_error_mode)
+-
+-    loader_details = (importlib.machinery.ExtensionFileLoader, importlib.machinery.EXTENSION_SUFFIXES)
+-
+-    extfinder = importlib.machinery.FileFinder(lib_dir, loader_details)
+-    ext_specs = extfinder.find_spec(lib_name)
+-    if ext_specs is None:
+-        raise ImportError(f"Could not find module '{lib_name}' in {lib_dir}")
+-
+-    return ext_specs.origin
++    # One library holds both the operators and the image codecs.
++    return os.path.join(torch.utils.libtorch_prefix, "lib", "libtorchvision.so")

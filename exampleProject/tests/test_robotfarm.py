@@ -49,23 +49,33 @@ def test_library_is_robotfarms_and_imports(package, module):
     except importlib.metadata.PackageNotFoundError:
         pytest.skip(f"This project does not depend on {package}.")
 
-    assert version.endswith("+robotfarm")
+    assert "+robotfarm." in version
     importlib.import_module(module)
 
 
-# protobuf reads and writes files such as smallNetwork.onnx. Each module starts in a fresh Python here,
-# so that what one loads cannot hide what another lacks.
+# The Python packages use the same C++ libraries that a C++ program finds with find_package. Each module
+# starts in a fresh Python here, so that what one loads cannot hide what another lacks.
 @pytest.mark.parametrize(("module", "library"), [
     ("cv2", "libprotobuf.so"),
-    ("onnxruntime", "libprotobuf-lite.so"),
+    ("onnx", "libonnx.so"),
+    ("onnx", "libonnx_proto.so"),
+    ("onnx", "libprotobuf.so"),
+    ("onnxruntime", "libonnx.so"),
+    ("onnxruntime", "libonnxruntime.so"),
+    ("onnxruntime", "libprotobuf.so"),
+    ("torch", "libonnx.so"),
     ("torch", "libprotobuf.so"),
+    ("torch", "libtorch_cpu.so"),
+    ("torch", "libtorch_cuda.so"),
+    ("torch_tensorrt", "libtorchtrt.so"),
+    ("torchvision", "libtorchvision.so"),
 ])
-def test_library_uses_robotfarms_protobuf(module, library):
+def test_module_loads_robotfarms_library(module, library):
     # Linux lists in /proc/self/maps every file that a program has loaded.
     program = f"import {module}; print(open('/proc/self/maps').read())"
     output = subprocess.run([sys.executable, "-c", program], capture_output=True, check=True, text=True)
 
     loaded_files = [Path(line.split()[-1]) for line in output.stdout.splitlines() if "/" in line]
-    protobuf_directories = {file.parent for file in loaded_files if file.name.startswith(library)}
+    library_directories = {file.parent for file in loaded_files if file.name.startswith(library)}
 
-    assert protobuf_directories == {Path("/opt/robotFarm/lib")}
+    assert library_directories == {Path("/opt/robotFarm/lib")}

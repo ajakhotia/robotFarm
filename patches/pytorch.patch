@@ -101,3 +101,198 @@ index 94deb07da19a9..66d6d87f63243 100644
    }));
    TORCH_CUDSS_CHECK(cudssExecute(handle, CUDSS_PHASE_ANALYSIS, config, cudss_data, A_mt, x_mt, b_mt));
    TORCH_CUDSS_CHECK(cudssExecute(handle, CUDSS_PHASE_FACTORIZATION, config, cudss_data, A_mt, x_mt, b_mt));
+--- a/caffe2/CMakeLists.txt
++++ b/caffe2/CMakeLists.txt
+@@ -1365,8 +1365,7 @@
+ target_include_directories(torch_cpu PRIVATE
+   ${TORCH_ROOT}/third_party/cpp-httplib)
+ 
+-target_include_directories(torch_cpu PRIVATE
+-  ${TORCH_ROOT}/third_party/nlohmann/include)
++target_link_libraries(torch_cpu PRIVATE nlohmann)
+ 
+ # The native .pftrace encoder's only extra build dep (perfetto) is pulled in
+ # just when the CUPTI stubs were generated above (CUPTI_STUBS_GENERATED): the
+--- a/cmake/Dependencies.cmake
++++ b/cmake/Dependencies.cmake
+@@ -1694,37 +1694,9 @@
+ # End ATen checks
+ #
+ 
+-# Install `fmtlib` header.
+-# This was the default behavior before version 12.0.0.
+-# Since PyTorch C API depends on it, make it available for projects that
+-# depend on PyTorch.
+-set(FMT_INSTALL ON)
+-set(TEMP_BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS})
+-set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libs" FORCE)
+-add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/fmt)
+-
+-# Disable compiler feature checks for `fmt`.
+-#
+-# CMake compiles a little program to check compiler features. Some of our build
+-# configurations (notably the mobile build analyzer) will populate
+-# CMAKE_CXX_FLAGS in ways that break feature checks. Since we already know
+-# `fmt` is compatible with a superset of the compilers that PyTorch is, it
+-# shouldn't be too bad to just disable the checks.
+-set_target_properties(fmt-header-only PROPERTIES INTERFACE_COMPILE_FEATURES "")
+-
+-# Keep fmt's header-only type layout stable across mixed C++ modes by forcing
+-# one no_unique_address spelling for all translation units.
+-if(MSVC AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+-  set(_fmt_no_unique_address "[[msvc::no_unique_address]]")
+-else()
+-  set(_fmt_no_unique_address "[[no_unique_address]]")
+-endif()
+-target_compile_definitions(fmt PUBLIC "FMT_NO_UNIQUE_ADDRESS=${_fmt_no_unique_address}")
+-target_compile_definitions(fmt-header-only INTERFACE "FMT_NO_UNIQUE_ADDRESS=${_fmt_no_unique_address}")
+-unset(_fmt_no_unique_address)
+-
++# PyTorch's public headers include fmt, so its users compile against this installed copy too.
++find_package(fmt CONFIG REQUIRED)
+ list(APPEND Caffe2_DEPENDENCY_LIBS fmt::fmt-header-only)
+-set(BUILD_SHARED_LIBS ${TEMP_BUILD_SHARED_LIBS} CACHE BOOL "Build shared libs" FORCE)
+ 
+ # ---[ Kineto
+ if(USE_KINETO)
+@@ -1823,8 +1795,9 @@
+ target_include_directories(httplib SYSTEM INTERFACE ${PROJECT_SOURCE_DIR}/third_party/cpp-httplib)
+ 
+ # Include nlohmann-json
++find_package(nlohmann_json CONFIG REQUIRED)
+ add_library(nlohmann INTERFACE IMPORTED)
+-include_directories(nlohmann SYSTEM INTERFACE ${PROJECT_SOURCE_DIR}/third_party/nlohmann/include)
++target_link_libraries(nlohmann INTERFACE nlohmann_json::nlohmann_json)
+ 
+ # Include moodycamel
+ add_library(moodycamel INTERFACE IMPORTED)
+--- a/cmake/FlatBuffers.cmake
++++ b/cmake/FlatBuffers.cmake
+@@ -1,10 +1,5 @@
+-set(FlatBuffers_Include ${PROJECT_SOURCE_DIR}/third_party/flatbuffers/include)
+-file(GLOB FlatBuffers_Library_SRCS
+-  ${FlatBuffers_Include}/flatbuffers/*.h
+-)
++# PyTorch uses only the headers.
++find_package(flatbuffers CONFIG REQUIRED)
+ add_library(flatbuffers INTERFACE)
+-target_sources(
+-  flatbuffers
+-  INTERFACE ${FlatBuffers_Library_SRCS}
+-)
+-target_include_directories(flatbuffers INTERFACE ${FlatBuffers_Include})
++target_include_directories(flatbuffers SYSTEM INTERFACE
++  $<TARGET_PROPERTY:flatbuffers::flatbuffers,INTERFACE_INCLUDE_DIRECTORIES>)
+--- a/torch/CMakeLists.txt
++++ b/torch/CMakeLists.txt
+@@ -57,16 +57,12 @@
+     ${CMAKE_BINARY_DIR}/aten/src
+     ${CMAKE_BINARY_DIR}/caffe2/aten/src
+     ${CMAKE_BINARY_DIR}/third_party
+-    ${CMAKE_BINARY_DIR}/third_party/onnx
+ 
+     ${TORCH_ROOT}/third_party/valgrind-headers
+ 
+     ${TORCH_ROOT}/third_party/gloo
+-    ${TORCH_ROOT}/third_party/onnx
+-    ${TORCH_ROOT}/third_party/flatbuffers/include
+     ${TORCH_ROOT}/torch/csrc/profiler/kineto/libkineto/include
+     ${TORCH_ROOT}/third_party/cpp-httplib
+-    ${TORCH_ROOT}/third_party/nlohmann/include
+ 
+     ${TORCH_SRC_DIR}/csrc
+     ${TORCH_SRC_DIR}/csrc/api/include
+@@ -80,6 +76,7 @@
+     Python::Module
+     pybind::pybind11
+     httplib
++    flatbuffers
+     nlohmann
+     moodycamel
+     shm
+--- a/torch/_inductor/cpp_builder.py
++++ b/torch/_inductor/cpp_builder.py
+@@ -1485,13 +1485,13 @@
+ def _get_torch_related_args(
+     include_pytorch: bool, aot_mode: bool
+ ) -> tuple[list[str], list[str], list[str]]:
+-    from torch.utils.cpp_extension import include_paths, TORCH_LIB_PATH
++    from torch.utils.cpp_extension import include_paths, library_paths
+ 
+     libraries = []
+     include_dirs = include_paths()
+ 
+     if config.aot_inductor.link_libtorch:
+-        libraries_dirs = [TORCH_LIB_PATH]
++        libraries_dirs = library_paths()
+         if sys.platform != "darwin" and not config.is_fbcode():
+             libraries.extend(["torch", "torch_cpu"])
+             if _IS_WINDOWS:
+--- a/torch/utils/cpp_extension.py
++++ b/torch/utils/cpp_extension.py
+@@ -48,6 +48,7 @@
+ # this file's location.
+ _TORCH_PATH = get_file_path("torch")
+ TORCH_LIB_PATH = os.path.join(_TORCH_PATH, 'lib')
++LIBTORCH_LIB_PATH = os.path.join(torch.utils.libtorch_prefix, 'lib')
+ 
+ 
+ SUBPROCESS_DECODE_ARGS = ('oem',) if IS_WINDOWS else ()
+@@ -1900,6 +1901,8 @@
+             lib_include,
+             # Remove this once torch/torch.h is officially no longer supported for C++ extensions.
+             os.path.join(lib_include, 'torch', 'csrc', 'api', 'include'),
++            # The headers of the libraries that PyTorch's own headers include, such as fmt.
++            os.path.join(torch.utils.libtorch_prefix, 'include'),
+         ])
+     if device_type == "cuda" and IS_HIP_EXTENSION:
+         paths.append(os.path.join(lib_include, 'THH'))
+@@ -1948,7 +1951,7 @@
+ 
+     if torch_include_dirs:
+         # We need to link against libtorch.so
+-        paths.extend([TORCH_LIB_PATH])
++        paths.extend([TORCH_LIB_PATH, LIBTORCH_LIB_PATH])
+ 
+     if device_type == "cuda" and IS_HIP_EXTENSION:
+         lib_dir = 'lib'
+@@ -2798,6 +2801,7 @@
+ 
+     else:
+         extra_ldflags.append(f'-L{TORCH_LIB_PATH}')
++        extra_ldflags.append(f'-L{LIBTORCH_LIB_PATH}')
+         extra_ldflags.append('-lc10')
+         if with_cuda:
+             extra_ldflags.append('-lc10_hip' if IS_HIP_EXTENSION else '-lc10_cuda')
+@@ -2813,7 +2817,7 @@
+             extra_ldflags.append('-ltorch_python')
+ 
+         if is_standalone:
+-            extra_ldflags.append(f"-Wl,-rpath,{TORCH_LIB_PATH}")
++            extra_ldflags.append(f"-Wl,-rpath,{LIBTORCH_LIB_PATH}")
+ 
+     if with_cuda:
+         if verbose:
+--- a/torch/utils/__init__.py
++++ b/torch/utils/__init__.py
+@@ -30,15 +30,12 @@
+     obj.__module__ = mod
+ 
+ 
++# Where the C++ library is installed: its lib, include and share/cmake directories.
++libtorch_prefix = "LIBTORCH_INSTALL_PREFIX"
++
++
+ def _resolve_cmake_prefix_path() -> str:
+-    try:
+-        return _get_file_path("torch", "share", "cmake")
+-    except Exception:
+-        # Some build systems ship torch without the CMake package files, and
+-        # their get_file_path raises for a resource that is not there; which
+-        # exception is up to them. Keep the historical __file__-derived path so
+-        # importing torch.utils still works.
+-        return _osp.join(_osp.dirname(_osp.dirname(__file__)), "share", "cmake")
++    return libtorch_prefix
+ 
+ 
+ cmake_prefix_path = _resolve_cmake_prefix_path()

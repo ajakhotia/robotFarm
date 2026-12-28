@@ -1,22 +1,33 @@
 #[[ The C++ library and, from the same build, the Python wheel, with the CUDA and TensorRT
     providers.
 
-    FETCHCONTENT_TRY_FIND_PACKAGE_MODE makes it use robotFarm's libraries, protobuf and Abseil among
-    them, and download only what robotFarm does not build. Boost.Mp11 is looked up in another way and
-    needs its own variable. The patch accepts any Abseil, because Abseil's package matches one exact
-    version. The FlatBuffers code in the sources is tied to the version that generated it, so the
-    build generates it again. ONNX stays ONNX Runtime's own, because ONNX Runtime patches it.
+    FETCHCONTENT_TRY_FIND_PACKAGE_MODE makes it use robotFarm's libraries, ONNX, protobuf and Abseil
+    among them, and download only what robotFarm does not build. Boost.Mp11 is looked up in another
+    way and needs its own variable. The FlatBuffers code in the sources is tied to the version that
+    generated it, so the build generates it again. onnxruntime_USE_FULL_PROTOBUF matches the protobuf
+    that ONNX uses.
+
+    The patch does two things. It accepts any Abseil, because Abseil's package matches one exact
+    version. And it makes the Python module load libonnxruntime. Upstream compiles a whole second ONNX
+    Runtime into the module; a program that loaded both would add ONNX Runtime's operators to the
+    shared ONNX twice, which ONNX refuses.
 
     It treats warnings as errors, and GCC 15 warns falsely inside its own <format> header, so
-    --compile-no-warning-as-error turns that off. Many of its CUDA kernels take 5 to 6 GB each to
-    compile, where a parallel job is sized for 4 GB, so it compiles three files at a time, with one
-    thread per nvcc. FP4 QMoE is off: 320 kernels of over 4 GB each, for 4-bit mixture-of-experts
-    language models on data center GPUs.
+    --compile-no-warning-as-error turns that off. Dozens of its CUDA kernels take 4 to 8 GB
+    each to compile, several at once, so ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS can limit its parallel
+    jobs separately, and each nvcc runs one thread. FP4 QMoE is off: 320 more kernels of over 4 GB
+    each, for 4-bit mixture-of-experts language models on data center GPUs.
 
     The wheel is republished as the onnxruntime that dependents (boxmot) require, and
     onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
+
+if(ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS)
+  set(ONNXRUNTIME_JOB_POOL
+    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
+    -DCMAKE_JOB_POOLS:STRING=compile=${ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS})
+endif()
 
 robot_farm_add_project(OnnxRuntimeExternalProject
   SHARED_ONLY
@@ -42,6 +53,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
       --name onnxruntime
       --upstream-name onnxruntime-gpu
       --version ${ONNXRUNTIME_WHEEL_VERSION}
+      --exclude libonnxruntime*.so*
       --rpath ${CMAKE_INSTALL_PREFIX}/lib:${CMAKE_INSTALL_PREFIX}/lib/TensorRT-Enterprise/lib
       <BINARY_DIR>/upstream
     COMMAND ${ROBOT_FARM_PACK}
@@ -55,14 +67,14 @@ robot_farm_add_project(OnnxRuntimeExternalProject
     Eigen3ExternalProject
     FlatBuffersExternalProject
     NlohmannJsonExternalProject
+    OnnxExternalProject
     ProtobufExternalProject
     Pybind11ExternalProject
     TensorRTExternalProject
   CMAKE_ARGS
     --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
-    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
-    -DCMAKE_JOB_POOLS:STRING=compile=3
+    ${ONNXRUNTIME_JOB_POOL}
     -DFETCHCONTENT_SOURCE_DIR_MP11:PATH=${CMAKE_INSTALL_PREFIX}
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=ALWAYS
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON
@@ -72,5 +84,6 @@ robot_farm_add_project(OnnxRuntimeExternalProject
     -Donnxruntime_TENSORRT_HOME:PATH=${CMAKE_INSTALL_PREFIX}/lib/TensorRT-Enterprise
     -Donnxruntime_USE_CUDA:BOOL=ON
     -Donnxruntime_USE_FP4_QMOE:BOOL=OFF
+    -Donnxruntime_USE_FULL_PROTOBUF:BOOL=ON
     -Donnxruntime_USE_TENSORRT:BOOL=ON
     -Donnxruntime_USE_TENSORRT_BUILTIN_PARSER:BOOL=ON)
