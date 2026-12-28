@@ -5,7 +5,9 @@
     the definitions in both libonnx and libonnx_proto, and its Python module always carries another
     copy, so "import onnx" could not share a program with anything that links libonnx, PyTorch
     included. The patch leaves the definitions in libonnx_proto alone and lets the Python module link
-    the shared libonnx. ]]
+    the shared libonnx. It also makes the two operator fixes that ONNX Runtime needs and makes in its
+    own copy of ONNX: GroupNormalization 18 stays usable, and an axis is checked against its upper
+    bound. ]]
 set(ONNX_VERSION 1.23.2)
 
 robot_farm_add_project(OnnxExternalProject

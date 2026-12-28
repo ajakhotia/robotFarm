@@ -9,15 +9,67 @@
  )
  
  onnxruntime_fetchcontent_makeavailable(abseil_cpp)
---- a/cmake/external/onnxruntime_external_deps.cmake
-+++ b/cmake/external/onnxruntime_external_deps.cmake
-@@ -558,6 +558,9 @@
+--- a/cmake/onnxruntime.cmake
++++ b/cmake/onnxruntime.cmake
+@@ -298,8 +298,9 @@
+ # If you are linking a new library, please add it to the list onnxruntime_INTERNAL_LIBRARIES or onnxruntime_EXTERNAL_LIBRARIES,
+ # Please do not add a library directly to the target_link_libraries command
+ if (onnxruntime_BUILD_SHARED_LIB)
++  # The Python module uses the internal libraries through this one, so it holds all of them.
+   target_link_libraries(onnxruntime PRIVATE
+-      ${onnxruntime_INTERNAL_LIBRARIES}
++      "$<LINK_LIBRARY:WHOLE_ARCHIVE,${onnxruntime_INTERNAL_LIBRARIES}>"
+       ${onnxruntime_EXTERNAL_LIBRARIES}
+   )
+ else()
+--- a/cmake/onnxruntime_python.cmake
++++ b/cmake/onnxruntime_python.cmake
+@@ -76,10 +76,6 @@
  
- onnxruntime_fetchcontent_makeavailable(onnx)
+ onnxruntime_add_shared_library_module(onnxruntime_pybind11_state ${onnxruntime_pybind_srcs})
  
-+# An ONNX in the same prefix as another dependency must not hide this one's headers.
-+include_directories(BEFORE ${onnx_SOURCE_DIR} ${onnx_BINARY_DIR})
-+
- if(TARGET ONNX::onnx AND NOT TARGET onnx)
-   message(STATUS "Aliasing ONNX::onnx to onnx")
-   add_library(onnx ALIAS ONNX::onnx)
+-if(NOT onnxruntime_MINIMAL_BUILD AND TARGET model_package)
+-  target_link_libraries(onnxruntime_pybind11_state PRIVATE model_package)
+-endif()
+-
+ message(STATUS "Python_EXECUTABLE: ${Python_EXECUTABLE}")
+ 
+ # Query Py_GIL_DISABLED (PEP 703)
+@@ -223,20 +219,10 @@
+   # onnxruntime_pybind11_state is a DLL
+   target_sources(onnxruntime_pybind11_state PRIVATE "${ONNXRUNTIME_ROOT}/core/dll/dllmain.cc")
+ endif()
++# Load libonnxruntime instead of holding a second copy of it.
+ target_link_libraries(onnxruntime_pybind11_state PRIVATE
+-    onnxruntime_session
+-    ${onnxruntime_libs}
+-    ${onnxruntime_pybind11_state_static_providers}
+-    onnxruntime_optimizer
+-    ${onnxruntime_providers_target}
+-    onnxruntime_util
+-    onnxruntime_lora
+-    onnxruntime_framework
+-    onnxruntime_util
+-    onnxruntime_graph
+-    ${ONNXRUNTIME_MLAS_LIBS}
+-    onnxruntime_common
+-    onnxruntime_flatbuffers
++    onnxruntime
++    "$<COMPILE_ONLY:${onnxruntime_INTERNAL_LIBRARIES}>"
+     ${pybind11_lib}
+     Python::NumPy
+ )
+--- a/tools/ci_build/gen_def.py
++++ b/tools/ci_build/gen_def.py
+@@ -76,6 +76,11 @@
+         symbol_index += 1
+ 
+     if args.style == "gcc":
++        # The internal C++ interface, for the Python module alone, like glibc's GLIBC_PRIVATE.
++        file.write("};\n")
++        file.write("ONNXRUNTIME_PRIVATE {\n")
++        file.write(" global:\n")
++        file.write('  extern "C++" { *onnxruntime*; *Ort*; *Mlas*; ModelPackage*; };\n')
+         file.write(" local:\n")
+         file.write("    *;\n")
+         file.write("};   \n")
