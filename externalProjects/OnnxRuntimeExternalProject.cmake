@@ -10,15 +10,21 @@
     and the wheel's module.
 
     It treats warnings as errors, and GCC 15 warns falsely inside its own <format> header, so
-    --compile-no-warning-as-error turns that off. Many of its CUDA kernels take 5 to 6 GB each to
-    compile, where a parallel job is sized for 4 GB, so it has its own limit,
-    ROBOT_FARM_HEAVY_COMPILE_JOBS, and one thread per nvcc. FP4 QMoE is off: 320 kernels of over 4 GB each, for 4-bit mixture-of-experts
-    language models on data center GPUs.
+    --compile-no-warning-as-error turns that off. Dozens of its CUDA kernels take 4 to 8 GB
+    each to compile, several at once, so ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS can limit its parallel
+    jobs separately, and each nvcc runs one thread. FP4 QMoE is off: 320 more kernels of over 4 GB
+    each, for 4-bit mixture-of-experts language models on data center GPUs.
 
     The wheel is republished as the onnxruntime that dependents (boxmot) require, and
     onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
+
+if(ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS)
+  set(ONNXRUNTIME_JOB_POOL
+    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
+    -DCMAKE_JOB_POOLS:STRING=compile=${ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS})
+endif()
 
 robot_farm_add_project(OnnxRuntimeExternalProject
   SHARED_ONLY
@@ -63,8 +69,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
   CMAKE_ARGS
     --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
-    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
-    -DCMAKE_JOB_POOLS:STRING=compile=${ROBOT_FARM_HEAVY_COMPILE_JOBS}
+    ${ONNXRUNTIME_JOB_POOL}
     -DFETCHCONTENT_SOURCE_DIR_MP11:PATH=${CMAKE_INSTALL_PREFIX}
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=ALWAYS
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON
