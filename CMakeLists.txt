@@ -16,7 +16,7 @@ if("${CMAKE_BUILD_TYPE}" STREQUAL "")
 endif()
 
 set(ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS "" CACHE STRING
-  "Parallel compile jobs for ONNX Runtime, whose files need up to 8 GB each [Default: no limit of its own]")
+  "Parallel compile jobs for ONNX Runtime, whose files need more memory [Default: no limit of its own]")
 
 # Carries list values through ExternalProject_Add (paired with LIST_SEPARATOR).
 set(ROBOT_FARM_LIST_SEPARATOR "|")

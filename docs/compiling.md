@@ -28,7 +28,7 @@ the `cmake` command in [docker/ubuntu.dockerfile](../docker/ubuntu.dockerfile) f
 | `-DROBOT_FARM_<NAME>_URL=<url>` or `-DROBOT_FARM_<NAME>_GIT_TAG=<tag>` | Builds another version. robotFarm's patch for that library is then not applied. |
 | `-DROBOT_FARM_PYTHON_EXECUTABLE=<path>` | Builds the wheels for this Python. The default is `python3.14`. |
 | `-DROBOT_FARM_SKIP_Python3ExternalProject=OFF` | Also builds Python itself from source. |
-| `-DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=<jobs>` | Compiles at most this many files of ONNX Runtime at once. They need up to 8 GB of memory each, so a good value is your memory divided by 8 GB: 4 on a 32 GB machine. Without it, only `CMAKE_BUILD_PARALLEL_LEVEL` limits ONNX Runtime, as it does every other library. |
+| `-DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=<jobs>` | Compiles at most this many files of ONNX Runtime at once. They need more memory than those of other libraries, so a good value is your memory divided by 5 GB: 6 on a 32 GB machine. Without it, only `CMAKE_BUILD_PARALLEL_LEVEL` limits ONNX Runtime, as it does every other library. |
 | `-DROBOT_FARM_DOWNLOAD_DIR=<directory>` | Keeps downloaded sources here for later builds. |
 | `-DOPENCV_ENABLE_NONFREE=ON` | Enables OpenCV's patented algorithms. Check their licenses first. |
 | `-DBUILD_SHARED_LIBS=OFF` | Builds static libraries. Libraries that only work as shared ones, such as Gazebo and PyTorch, are left out. |
@@ -122,7 +122,7 @@ PATH="/usr/local/cuda/bin:${PATH}" cmake --preset gnu-shared                    
 - `<build_dir>` -> An empty directory to build in, such as `/tmp/robotFarm-build`.
 - `<cuda_architectures>` -> Your GPU's compute capability without the dot, such as `89`, or
   `all-major` for every GPU generation. A Jetson AGX Orin is `87`, a Jetson AGX Thor `110`.
-- `<onnxruntime_jobs>` -> Your memory divided by 8 GB, such as `4` on a 32 GB machine.
+- `<onnxruntime_jobs>` -> Your memory divided by 5 GB, such as `6` on a 32 GB machine.
 - `<install_prefix>` -> Where to install, such as `"${HOME}/opt/robotFarm"`. Use this path wherever
   the README says `/opt/robotFarm`.
 
