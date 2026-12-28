@@ -44,7 +44,10 @@ matching Python wheels from there. You can take the result as a Docker image or 
 
 ## What's inside
 
-🐍 marks a library that also has a Python wheel.
+🐍 marks a library that also has a Python wheel. Find and use each library as its own documentation
+says: C++ projects call the same `find_package`, and Python programs have the same `import`. For
+PyTorch, TorchVision, Torch-TensorRT and ONNX, the wheels load the installed C++ libraries, so a
+program that uses both languages has one copy of each.
 
 | Domain | Libraries |
 |---|---|
