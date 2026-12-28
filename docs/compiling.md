@@ -25,7 +25,7 @@ the `cmake` command in [docker/ubuntu.dockerfile](../docker/ubuntu.dockerfile) f
 |---|---|
 | `-DROBOT_FARM_REQUESTED_BUILD_LIST="Eigen3ExternalProject;OpenCVExternalProject"` | Builds only these recipes and what they depend on. Names are the files in [externalProjects/](../externalProjects). |
 | `-DROBOT_FARM_SKIP_<recipe>=ON` | Leaves out a recipe. Skipping `OpenCVContribExternalProject` builds OpenCV without contrib and CUDA. |
-| `-DROBOT_FARM_<NAME>_URL=<url>` or `-DROBOT_FARM_<NAME>_GIT_TAG=<tag>` | Builds another version. robotFarm's patch for that library is then not applied. |
+| `-DROBOT_FARM_<NAME>_URL=<url>` or `-DROBOT_FARM_<NAME>_GIT_TAG=<tag>` | Builds another version. robotFarm's patch for that library is then not applied. Not supported for ONNX, ONNX Runtime, PyTorch, TorchVision and Torch-TensorRT, whose recipes need their patches. |
 | `-DROBOT_FARM_PYTHON_EXECUTABLE=<path>` | Builds the wheels for this Python. The default is `python3.14`. |
 | `-DROBOT_FARM_SKIP_Python3ExternalProject=OFF` | Also builds Python itself from source. |
 | `-DROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS=<jobs>` | Compiles at most this many files of ONNX Runtime at once. They need more memory than those of other libraries, so a good value is your memory divided by 5 GB: 6 on a 32 GB machine. Without it, only `CMAKE_BUILD_PARALLEL_LEVEL` limits ONNX Runtime, as it does every other library. |

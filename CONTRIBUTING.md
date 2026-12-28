@@ -16,12 +16,19 @@ Read [How it works](README.md#how-it-works) first, and set up a build as describ
 - **A Python wheel** needs the `WHEEL` option and commands that put the wheel in
   `<BINARY_DIR>/dist`. The helpers are in
   [cmake/robotFarmPython.cmake](cmake/robotFarmPython.cmake). Use the name PyPI uses and the
-  upstream version followed by `+robotfarm`. Add the package to the `robotfarm` group in
+  upstream version followed by `+${ROBOT_FARM_WHEEL_LABEL}`. Add the package to the `robotfarm` group in
   [exampleProject/pyproject.toml](exampleProject/pyproject.toml) and to the list in
   [exampleProject/tests/test_robotfarm.py](exampleProject/tests/test_robotfarm.py), which checks that
   all the wheels import in one program.
 
-When you change a version that the README lists, update it there too.
+When you change a version, update it in the README's [version table](README.md#versions) too.
+
+## Release
+
+Set the new version in `project()` in [CMakeLists.txt](CMakeLists.txt) before you tag it: `3.2.0` for
+the tag `v3.2.0`. Every wheel's version ends in it, and that is how `uv` and `pip` see that a wheel
+changed when its library did not. A release that keeps the old number leaves outdated wheels in its
+users' environments, where they can crash.
 
 ## Check a change
 
@@ -59,7 +66,7 @@ integration publishes these tags:
 | The full commit hash | Every build |
 | The branch name, with `/` replaced by `-` | Pull requests and branches other than `main` |
 | `latest` | `main` |
-| `<version>` and `<major>.<minor>` | A release tag such as `v3.1.0` |
+| `<version>` and `<major>.<minor>` | A release tag such as `v3.2.0` |
 
 **NEVER** push an image under one of these tags by hand. Use a tag of your own, such as
 `local-<name>`.

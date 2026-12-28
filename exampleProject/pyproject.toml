@@ -25,14 +25,14 @@ requires-python = "==3.14.*"
 #   "torch==2.16.*"           any 2.16 release: the form used below
 #   "torch==2.16.0"           exactly 2.16.0
 #
-# robotFarm's versions end in "+robotfarm", for example 2.16.0+robotfarm. Leave that ending out:
-# "==2.16.0" and "==2.16.*" both match it.
+# robotFarm's versions end in "+robotfarm" and the version of robotFarm itself, for example
+# 2.16.0+robotfarm.3.2.0. Leave that ending out: "==2.16.0" and "==2.16.*" both match it.
 #
 # robotFarm holds one version of each of its libraries. If you ask for another one, uv stops and
 # names the version that is available:
 #
-#   Because only torch==2.16.0+robotfarm is available and your project depends on torch==2.15.*,
-#   we can conclude that your project's requirements are unsatisfiable.
+#   Because only torch==2.16.0+robotfarm.3.2.0 is available and your project depends on
+#   torch==2.15.*, we can conclude that your project's requirements are unsatisfiable.
 #
 # Change the number here to the one uv names. To see everything robotFarm offers, run:
 #

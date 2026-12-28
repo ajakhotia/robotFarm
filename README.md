@@ -44,24 +44,86 @@ matching Python wheels from there. You can take the result as a Docker image or 
 
 ## What's inside
 
-🐍 marks a library that also has a Python wheel. Find and use each library as its own documentation
-says: C++ projects call the same `find_package`, and Python programs have the same `import`. For
-PyTorch, TorchVision, Torch-TensorRT and ONNX, the wheels load the installed C++ libraries, so a
-program that uses both languages has one copy of each.
+Find and use each library as its own documentation says: C++ projects call the same `find_package`,
+and Python programs have the same `import`. For PyTorch, TorchVision, Torch-TensorRT and ONNX, the
+wheels load the installed C++ libraries, so a program that uses both languages has one copy of each.
 
-| Domain | Libraries |
-|---|---|
-| Machine learning | PyTorch 2.16 🐍, torchvision 0.29 🐍, Triton 3.9 🐍, ONNX 1.23 🐍, ONNX Runtime 1.32 🐍, Torch-TensorRT 2.16 🐍 |
-| Vision and 3D | OpenCV 5.1 with contrib and CUDA 🐍, Open3D 0.20 🐍, VTK 9.6 🐍, OGRE 14.5 🐍, OGRE-Next, OpenSceneGraph 3.6, Assimp 6.0, Pillow 13.0 🐍, libavif 1.4 |
-| Math and optimization | Ceres Solver, SuiteSparse 7.13, Eigen 5.0 |
-| Simulation | Gazebo Jetty 🐍, SDFormat 16.1 🐍, DART 6.20 🐍, FCL, ArduPilot Copter 4.7 simulator and its Gazebo plugin |
-| Messaging and data | Protocol Buffers 35.1 🐍, FlatBuffers 25.12 🐍, Cap'n Proto 1.5 🐍, Eclipse Zenoh 1.10 🐍, msgpack-cxx 9.0, nlohmann/json 3.12, RapidJSON, gSOAP, Oat++ 1.3 |
-| Geospatial | GDAL 3.13 🐍 |
-| Foundations | Boost 1.93, Abseil 20260817, fmt 12.2, spdlog 1.17, glog 0.7, gflags 2.3, pybind11 3.1 🐍, GoogleTest 1.18, SFML 2.6 |
+### Versions
 
-NVIDIA's TensorRT 11.5 🐍 and cuDSS 1.0 are included as NVIDIA's own binaries, because other
-libraries here need them. A library listed without a version is pinned to a specific commit. The
-exact version of each one is in its file under [externalProjects/](externalProjects).
+The Python column is the name to install. A library without one is for C++ only.
+
+| Library | Version | Python |
+|---|---|---|
+| **Machine learning** | | |
+| PyTorch | 2.16.0 | `torch` |
+| TorchVision | 0.29.2 | `torchvision` |
+| Torch-TensorRT | 2.16.0-rc1, a release candidate | `torch-tensorrt` |
+| Triton | 3.9.0 | `triton` |
+| ONNX | 1.23.2 | `onnx` |
+| ONNX Runtime | 1.32.0 | `onnxruntime-gpu` |
+| NVIDIA TensorRT | 11.5.0 | `tensorrt` |
+| NVIDIA cuDSS | 1.0.0 |  |
+| **Vision and 3D** | | |
+| OpenCV, with contrib and CUDA | 5.1.0 | `opencv-python` |
+| Open3D | 0.20.0 | `open3d` |
+| VTK | 9.6.2 | `vtk` |
+| OGRE | 14.5.2 | `ogre-python` |
+| OGRE-Next | commit `fce90a5c` |  |
+| OpenSceneGraph | 3.6.5 |  |
+| Assimp | 6.0.4 |  |
+| Pillow | 13.0.0 | `pillow` |
+| libavif | 1.4.2 |  |
+| **Math and optimization** | | |
+| Ceres Solver | commit `5858496d` |  |
+| SuiteSparse | 7.13.0 |  |
+| Eigen | 5.0.1 |  |
+| **Simulation** | | |
+| Gazebo Jetty: gz-sim | 10.5.0 | `gz-sim10` |
+| Gazebo Jetty: gz-math | 9.2.0 | `gz-math9` |
+| Gazebo Jetty: gz-msgs | 12.0.2 | `gz-msgs12` |
+| Gazebo Jetty: gz-transport | 15.1.0 | `gz-transport15` |
+| Gazebo Jetty: gz-cmake | 5.1.1 |  |
+| Gazebo Jetty: gz-common | 7.3.1 |  |
+| Gazebo Jetty: gz-fuel-tools | 11.0.0 |  |
+| Gazebo Jetty: gz-gui | 10.0.0 |  |
+| Gazebo Jetty: gz-launch | 9.0.1 |  |
+| Gazebo Jetty: gz-physics | 9.4.0 |  |
+| Gazebo Jetty: gz-plugin | 4.0.0 |  |
+| Gazebo Jetty: gz-rendering | 10.0.2 |  |
+| Gazebo Jetty: gz-sensors | 10.0.2 |  |
+| Gazebo Jetty: gz-tools | 2.0.4 |  |
+| Gazebo Jetty: gz-utils | 4.0.0 |  |
+| SDFormat | 16.1.0 | `sdformat16` |
+| DART | 6.20.6 | `dartpy` |
+| FCL | commit `be0f1b9b` |  |
+| ArduPilot Copter simulator | 4.7.3 |  |
+| ArduPilot's Gazebo plugin | commit `f116b035` |  |
+| **Messaging and data** | | |
+| Protocol Buffers | 35.1, its Python package 7.35.1 | `protobuf` |
+| FlatBuffers | 25.12.19 | `flatbuffers` |
+| Cap'n Proto | 1.5.0, its Python package 2.2.4 | `pycapnp` |
+| Eclipse Zenoh, for C, C++ and Python | 1.10.0 | `eclipse-zenoh` |
+| msgpack-cxx | 9.0.0 |  |
+| nlohmann/json | 3.12.0 |  |
+| RapidJSON | commit `297637bc` |  |
+| gSOAP | commit `e1f69058` |  |
+| Oat++ | 1.3.1 |  |
+| Oat++ WebSocket | 1.3.0 |  |
+| **Geospatial** | | |
+| GDAL | 3.13.4 | `gdal` |
+| **Foundations** | | |
+| Boost | 1.93.0 |  |
+| Abseil | 20260817.0 |  |
+| fmt | 12.2.1 |  |
+| spdlog | 1.17.0 |  |
+| glog | 0.7.1 |  |
+| gflags | 2.3.1 |  |
+| pybind11 | 3.1.0 | `pybind11` |
+| GoogleTest | 1.18.0 |  |
+| SFML | 2.6.2 |  |
+
+TensorRT and cuDSS are included as NVIDIA's own binaries, because other libraries here need them.
+Triton is OpenAI's own binary. A library with a commit instead of a version is pinned to it.
 
 ## Platforms
 
@@ -197,7 +259,7 @@ uv looks in robotFarm's index first and stops at the first index that has the pa
 |---|---|
 | robotFarm has the package | robotFarm's version is installed, even when PyPI has a newer one. |
 | robotFarm does not have the package | It comes from PyPI as usual. |
-| Something requires exactly robotFarm's version, such as `torch==2.16.0` | Accepted. robotFarm's `2.16.0+robotfarm` counts as `2.16.0`. |
+| Something requires exactly robotFarm's version, such as `torch==2.16.0` | Accepted. robotFarm's `2.16.0+robotfarm.3.2.0` counts as `2.16.0`. |
 | Something requires a version robotFarm does not have, such as `torch<2.16` | **uv stops with an error.** It does not fall back to PyPI. |
 
 These rules hold for the packages you ask for and for everything those packages depend on. Stopping
@@ -242,7 +304,8 @@ Start from robotFarm's image:
 FROM ghcr.io/ajakhotia/robotfarm/ubuntu-26-04/deploy:<tag>
 ```
 
-- `<tag>` -> `latest` for the newest build of `main`, or a full commit hash to keep the same build.
+- `<tag>` -> A release such as `3.2.0`, `latest` for the newest build of `main`, or a full commit
+  hash.
 
 Or copy `/opt/robotFarm` into an image of your own. It must be the same Ubuntu release, have the
 [apt sources robotFarm uses](docs/compiling.md#build-natively), and install the packages listed in
@@ -295,9 +358,9 @@ flowchart LR
    same Python.
 2. Each library is downloaded, patched where needed, built and installed into `/opt/robotFarm`. The
    next one builds against what is already there.
-3. A library with Python bindings also publishes a wheel, marked `+robotfarm`. The wheel is
-   installed into the temporary environment too, so that later wheels, such as torchvision, build
-   against it.
+3. A library with Python bindings also publishes a wheel. Its version ends in `+robotfarm` and the version of
+   robotFarm, such as `2.16.0+robotfarm.3.2.0`. The wheel is installed into the temporary
+   environment too, so that later wheels, such as torchvision, build against it.
 
 A few libraries keep a private copy of a dependency when their build leaves no choice. Continuous
 integration checks every image: each CMake package must be found, and installing common PyPI

@@ -2,13 +2,14 @@
     holds the build tooling (the build group of pyproject.toml) and every wheel built so far.
     Each wheel is published to the wheelhouse, a flat directory that pip (--find-links) and uv
     (a flat index) install from. Wheels carry the PyPI name downstream packages depend on and
-    the upstream version with the local label +robotfarm. ]]
+    the upstream version with the local label +robotfarm.<robotFarm's version>, so that a new release
+    replaces the wheels of an older one. ]]
 find_program(ROBOT_FARM_UV uv REQUIRED
   DOC "uv, which creates the build venv, builds wheels and installs them")
 set(ROBOT_FARM_PYTHON_VENV ${CMAKE_BINARY_DIR}/PythonBuildVenv/venv)
 set(ROBOT_FARM_PYTHON ${ROBOT_FARM_PYTHON_VENV}/bin/python)
 set(ROBOT_FARM_WHEELHOUSE ${CMAKE_INSTALL_PREFIX}/share/robotFarm/wheels)
-set(ROBOT_FARM_WHEEL_LABEL robotfarm)
+set(ROBOT_FARM_WHEEL_LABEL robotfarm.${robotFarm_VERSION})
 set(ROBOT_FARM_WHEELHOUSE_TOOL ${CMAKE_CURRENT_LIST_DIR}/wheelhouse.py)
 
 # Commands of a WHEEL recipe: the project's own install, and the wheelhouse verbs writing to dist.

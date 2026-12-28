@@ -49,7 +49,7 @@ def test_library_is_robotfarms_and_imports(package, module):
     except importlib.metadata.PackageNotFoundError:
         pytest.skip(f"This project does not depend on {package}.")
 
-    assert version.endswith("+robotfarm")
+    assert "+robotfarm." in version
     importlib.import_module(module)
 
 

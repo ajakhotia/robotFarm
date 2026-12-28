@@ -5,7 +5,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/external/infraCommons/cmake/utilities/forwar
 # Record the user's -D entries now: project() erases their command-line marker.
 capture_user_cache_entries(OUTPUT_VARIABLE ROBOT_FARM_USER_CACHE_ENTRIES)
 
-project(robotFarm VERSION 0.1.0.0 LANGUAGES C CXX CUDA Fortran)
+project(robotFarm VERSION 3.2.0 LANGUAGES C CXX CUDA Fortran)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Global flag to build shared libraries [Default: OFF]")
 set(BUILD_TESTING OFF CACHE BOOL "Global flag used by CTest [Default: OFF]")
