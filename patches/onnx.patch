@@ -1,0 +1,34 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -561,21 +561,21 @@
+ 
+ # Core library. Hand-written sources come from target_sources(onnx ...) in the
+ # subdirectories; the protobuf objects are pulled in from onnx_proto.
+-add_library(onnx $<TARGET_OBJECTS:onnx_proto>)
++if(BUILD_SHARED_LIBS)
++  # A second copy of the protobuf objects would register the same descriptors twice, which aborts.
++  add_library(onnx)
++  target_link_libraries(onnx PUBLIC onnx_proto)
++else()
++  add_library(onnx $<TARGET_OBJECTS:onnx_proto>)
++endif()
+ add_subdirectory(onnx)
+ add_dependencies(onnx onnx_proto)
+-set_target_properties(onnx PROPERTIES CXX_VISIBILITY_PRESET hidden)
++if(NOT BUILD_SHARED_LIBS)
++  set_target_properties(onnx PROPERTIES CXX_VISIBILITY_PRESET hidden)
++endif()
+ add_onnx_global_defines(onnx)
+ 
+ if(ONNX_BUILD_PYTHON)
+-  if(BUILD_SHARED_LIBS)
+-    # The extension links ONNX internals not on the public ONNX_API surface,
+-    # which a hidden-visibility shared libonnx does not export. The wheel always
+-    # builds onnx statically; a shared libonnx is for C++ use only.
+-    message(FATAL_ERROR
+-      "ONNX_BUILD_PYTHON=ON requires a static onnx; do not combine it with "
+-      "BUILD_SHARED_LIBS=ON. Use ONNX_BUILD_PYTHON=OFF to build a shared libonnx.")
+-  endif()
+   # find system nanobind
+   if(NOT DEFINED nanobind_DIR OR "${nanobind_DIR}" STREQUAL "")
+     execute_process(

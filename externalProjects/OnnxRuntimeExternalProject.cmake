@@ -5,7 +5,9 @@
     them, and download only what robotFarm does not build. Boost.Mp11 is looked up in another way and
     needs its own variable. The patch accepts any Abseil, because Abseil's package matches one exact
     version. The FlatBuffers code in the sources is tied to the version that generated it, so the
-    build generates it again. ONNX stays ONNX Runtime's own, because ONNX Runtime patches it.
+    build generates it again. ONNX stays ONNX Runtime's own: ONNX Runtime patches it and adds its own
+    operators to ONNX's process-wide list, which would fail when a program loads both the C++ library
+    and the wheel's module.
 
     It treats warnings as errors, and GCC 15 warns falsely inside its own <format> header, so
     --compile-no-warning-as-error turns that off. Many of its CUDA kernels take 5 to 6 GB each to
