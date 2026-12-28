@@ -10,7 +10,6 @@ build = [
   "packaging>=24.2",
   "patchelf",
   "pkgconfig",
-  "pybind11[global]>=3",
   "pyyaml",
   "scikit-build-core>=1.1.1",
   "setuptools>=77,<82",

@@ -1,0 +1,10 @@
+# Read by other CMake projects when they call find_package(exampleProject).
+
+@PACKAGE_INIT@
+
+# The libraries that a user of exampleProject::engine needs too.
+include(CMakeFindDependencyMacro)
+find_dependency(onnxruntime 1.32)
+
+include(${CMAKE_CURRENT_LIST_DIR}/exampleProjectTargets.cmake)
+check_required_components(exampleProject)

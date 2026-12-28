@@ -54,7 +54,7 @@ matching Python wheels from there. You can take the result as a Docker image or 
 | Simulation | Gazebo Jetty 🐍, SDFormat 16.1 🐍, DART 6.20 🐍, FCL, ArduPilot Copter 4.7 simulator and its Gazebo plugin |
 | Messaging and data | Protocol Buffers 35.1 🐍, FlatBuffers 25.12 🐍, Cap'n Proto 1.5 🐍, Eclipse Zenoh 1.10 🐍, msgpack-cxx 9.0, nlohmann/json 3.12, RapidJSON, gSOAP, Oat++ 1.3 |
 | Geospatial | GDAL 3.13 🐍 |
-| Foundations | Boost 1.93, Abseil 20260817, fmt 12.2, spdlog 1.17, glog 0.7, gflags 2.3, GoogleTest 1.18, SFML 2.6 |
+| Foundations | Boost 1.93, Abseil 20260817, fmt 12.2, spdlog 1.17, glog 0.7, gflags 2.3, pybind11 3.1 🐍, GoogleTest 1.18, SFML 2.6 |
 
 NVIDIA's TensorRT 11.5 🐍 and cuDSS 1.0 are included as NVIDIA's own binaries, because other
 libraries here need them. A library listed without a version is pinned to a specific commit. The
@@ -94,6 +94,9 @@ For Ubuntu 24.04, use `ubuntu-24-04` in the name. To use your GPU, install the
 and add `--gpus all` after `--rm`.
 
 The examples in the next two sections run as written in that shell.
+
+To start a project of your own, copy [exampleProject](exampleProject/README.md). It is a complete
+C++ and Python repository that runs a neural network on the GPU with robotFarm's libraries.
 
 ## Use it from C++
 

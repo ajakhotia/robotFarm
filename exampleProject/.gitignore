@@ -1,0 +1,5 @@
+.venv/
+build/
+install/
+uv.lock
+__pycache__/

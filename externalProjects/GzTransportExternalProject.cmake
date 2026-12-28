@@ -18,6 +18,7 @@ robot_farm_add_project(GzTransportExternalProject
     GzToolsExternalProject
     GzUtilsExternalProject
     ProtobufExternalProject
+    Pybind11ExternalProject
     ZenohCExternalProject
     ZenohCppExternalProject
   CMAKE_ARGS

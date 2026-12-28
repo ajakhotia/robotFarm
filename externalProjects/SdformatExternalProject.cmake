@@ -15,4 +15,5 @@ robot_farm_add_project(SdformatExternalProject
     GzCmakeExternalProject
     GzMathExternalProject
     GzToolsExternalProject
-    GzUtilsExternalProject)
+    GzUtilsExternalProject
+    Pybind11ExternalProject)

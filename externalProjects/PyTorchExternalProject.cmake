@@ -1,8 +1,12 @@
-#[[ PyTorch's own protobuf: the system one puts the prefix includes ahead of its vendored
-    headers. The patch carries two upstream fixes that landed after 2.16.0: pytorch/pytorch#205615
-    adapts the sparse solver to cuDSS 1.0, and pytorch/pytorch#208290 restores an include that
-    builds with cuDSS need. Drop each with the first release that has it. NVIDIA's apt packages
-    keep cuSPARSELt in a directory per CUDA version, outside the paths PyTorch searches. ]]
+#[[ pybind11 and fmt stay PyTorch's own: its C++ headers include them, so its wheel carries them.
+    Both are the releases robotFarm builds, 3.1.0 and 12.2.1; move them together.
+
+    The patch carries two upstream fixes that landed after 2.16.0: pytorch/pytorch#205615 adapts the
+    sparse solver to cuDSS 1.0, and pytorch/pytorch#208290 restores an include that builds with
+    cuDSS need. Drop each with the first release that has it.
+
+    NVIDIA's apt packages keep cuSPARSELt in a directory per CUDA version, outside the paths PyTorch
+    searches. ]]
 set(PYTORCH_VERSION 2.16.0)
 
 # Like PyPI's torch, the wheel requires the Triton its release pins.
@@ -28,6 +32,7 @@ robot_farm_add_project(PyTorchExternalProject
       -Ccmake.define.CMAKE_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}
       -Ccmake.define.CMAKE_INSTALL_RPATH_USE_LINK_PATH=ON
       -Ccmake.define.BLAS=OpenBLAS
+      -Ccmake.define.BUILD_CUSTOM_PROTOBUF=OFF
       -Ccmake.define.BUILD_TEST=OFF
       -Ccmake.define.USE_CUDA=ON
       -Ccmake.define.USE_CUDNN=ON
@@ -41,4 +46,5 @@ robot_farm_add_project(PyTorchExternalProject
   DEPENDS
     CudssExternalProject
     Eigen3ExternalProject
+    ProtobufExternalProject
     TritonExternalProject)

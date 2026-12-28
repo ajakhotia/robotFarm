@@ -28,4 +28,5 @@ robot_farm_add_project(GzSimExternalProject
     GzTransportExternalProject
     GzUtilsExternalProject
     ProtobufExternalProject
+    Pybind11ExternalProject
     SdformatExternalProject)

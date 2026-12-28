@@ -1,0 +1,121 @@
+# This file describes the Python project: its name, what it needs, and how to package it. The C++
+# code is described in CMakeLists.txt.
+#
+# uv reads it each time you type "uv run".
+
+
+# 1. The project ----------------------------------------------------------------------------------
+
+[project]
+name = "example-project"
+version = "0.1.0"
+
+# robotFarm's wheels are built for Python 3.14 only.
+requires-python = "==3.14.*"
+
+# The libraries the project imports. Each one is pinned to a release series: "==2.16.*" accepts
+# 2.16.0 and 2.16.1, and refuses 2.15 and 2.17. A fix can then arrive without any change here, and
+# a larger update waits until you edit the number.
+#
+# Other ways to write a version, with torch as the example:
+#
+#   "torch"                   any version
+#   "torch>=2.16"             2.16 or anything newer, 3.0 included
+#   "torch>=2.16,<3"          2.16 or newer, but not 3.0
+#   "torch==2.16.*"           any 2.16 release: the form used below
+#   "torch==2.16.0"           exactly 2.16.0
+#
+# robotFarm's versions end in "+robotfarm", for example 2.16.0+robotfarm. Leave that ending out:
+# "==2.16.0" and "==2.16.*" both match it.
+#
+# robotFarm holds one version of each of its libraries. If you ask for another one, uv stops and
+# names the version that is available:
+#
+#   Because only torch==2.16.0+robotfarm is available and your project depends on torch==2.15.*,
+#   we can conclude that your project's requirements are unsatisfiable.
+#
+# Change the number here to the one uv names. To see everything robotFarm offers, run:
+#
+#   ls /opt/robotFarm/share/robotFarm/wheels
+dependencies = [
+  # From robotFarm.
+  "onnx==1.23.*",
+  "onnxruntime-gpu==1.32.*",
+  "tensorrt==11.5.*",
+  "torch==2.16.*",
+  "torch-tensorrt==2.16.*",
+
+  # From PyPI, the public Python package index, because robotFarm does not build them.
+  "numpy==2.5.*",
+  "onnxscript==0.7.*",
+]
+
+# Libraries that only the developers of the project need. Whoever installs the project does not get
+# them.
+[dependency-groups]
+
+# "uv run" installs this group by itself.
+dev = [
+  "opencv-python==5.1.*",
+  "pytest==9.*",
+]
+
+# "uv run --group robotfarm" adds this one. It holds the rest of robotFarm's libraries, so that
+# tests/test_robotfarm.py can check them all. Delete it if you do not want to run that check.
+robotfarm = [
+  "dartpy",
+  "eclipse-zenoh",
+  "flatbuffers",
+  "gdal",
+  "gz-math9",
+  "gz-msgs12",
+  "gz-sim10",
+  "gz-transport15",
+  "ogre-python",
+  "open3d",
+  "pillow",
+  "protobuf",
+  "pycapnp",
+  "sdformat16",
+  "torchvision",
+  "triton",
+  "vtk",
+]
+
+# Programs that get a command of their own: "compare-providers" runs main() in that module.
+[project.scripts]
+compare-providers = "example_project.inference.compare_providers:main"
+
+
+# 2. Where the libraries come from ----------------------------------------------------------------
+
+# uv looks for a Python package here first, and on PyPI only if robotFarm does not have it.
+[[tool.uv.index]]
+name = "robotfarm"
+url = "/opt/robotFarm/share/robotFarm/wheels"
+format = "flat"
+
+
+# "uv run pytest" runs the tests in tests/.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+
+# 3. How the project is packaged ------------------------------------------------------------------
+
+# uv's own build tool. It packages the Python files in src/example_project.
+[build-system]
+requires = ["uv_build>=0.13,<1"]
+build-backend = "uv_build"
+
+# Leave the C++ code out of the package; CMake installs what it builds from it.
+[tool.uv.build-backend]
+wheel-exclude = ["engine", "bindings"]
+
+[tool.uv]
+# Use the Python installed in the container instead of downloading another one.
+python-preference = "only-system"
+
+# Copy the libraries into the environment. uv's default, a hard link, cannot cross from the
+# container's disk to yours, and uv would warn about it each time.
+link-mode = "copy"

@@ -23,13 +23,11 @@ set(ROBOT_FARM_BUILD_WHEEL ${CMAKE_COMMAND} -E env
   --modify PATH=path_list_prepend:${ROBOT_FARM_PYTHON_VENV}/bin
   ${ROBOT_FARM_UV_BUILD} --out-dir <BINARY_DIR>/upstream)
 
-# Every project finds this interpreter and the venv's pybind11, so each binding is built for the
-# wheels' Python; the interpreter under the names FindPython3, FindPython and FindPythonInterp read.
+# Every project finds this interpreter, so each binding is built for the wheels' Python; it goes by
+# the names FindPython3, FindPython and FindPythonInterp read.
 set(Python3_EXECUTABLE ${ROBOT_FARM_PYTHON})
 set(Python_EXECUTABLE ${ROBOT_FARM_PYTHON})
 set(PYTHON_EXECUTABLE ${ROBOT_FARM_PYTHON})
-# pybind11[global] installs its CMake package at a path free of the Python version.
-set(pybind11_DIR ${ROBOT_FARM_PYTHON_VENV}/share/cmake/pybind11)
 # The venv's SWIG, which tracks new Python releases faster than the distributions' packages.
 set(SWIG_EXECUTABLE ${ROBOT_FARM_PYTHON_VENV}/bin/swig)
 
