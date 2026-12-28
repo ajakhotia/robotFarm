@@ -20,6 +20,7 @@ include(${ROBOT_FARM_PROJECT_DIR}/TritonExternalProject.cmake)
 
 robot_farm_add_project(PyTorchExternalProject
   SHARED_ONLY
+  HEAVY
   WHEEL
   URL "https://github.com/pytorch/pytorch/releases/download/v${PYTORCH_VERSION}/torch-${PYTORCH_VERSION}.tar.gz"
   URL_HASH SHA256=b4f7db72157fab7017df38e7b447210c3899fc2a601319af0469631736e6d752

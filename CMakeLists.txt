@@ -15,8 +15,8 @@ if("${CMAKE_BUILD_TYPE}" STREQUAL "")
   set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Cmake build type [Default: Release]" FORCE)
 endif()
 
-set(ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS "" CACHE STRING
-  "Parallel compile jobs for ONNX Runtime, whose files need more memory [Default: no limit of its own]")
+set(ROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS "" CACHE STRING
+  "Parallel compile jobs for ONNX Runtime's largest CUDA kernels [Default: no limit of their own]")
 
 # Carries list values through ExternalProject_Add (paired with LIST_SEPARATOR).
 set(ROBOT_FARM_LIST_SEPARATOR "|")

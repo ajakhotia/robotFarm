@@ -7,30 +7,33 @@
     generated it, so the build generates it again. onnxruntime_USE_FULL_PROTOBUF matches the protobuf
     that ONNX uses.
 
-    The patch does two things. It accepts any Abseil, because Abseil's package matches one exact
-    version. And it makes the Python module load libonnxruntime. Upstream compiles a whole second ONNX
+    The patch does three things. It accepts any Abseil, because Abseil's package matches one exact
+    version. It makes the Python module load libonnxruntime. Upstream compiles a whole second ONNX
     Runtime into the module; a program that loaded both would add ONNX Runtime's operators to the
-    shared ONNX twice, which ONNX refuses.
+    shared ONNX twice, which ONNX refuses. And it adds onnxruntime_CUDA_KERNEL_JOB_POOL, the job pool
+    that the largest CUDA kernels compile in.
 
     It treats warnings as errors, and GCC 15 warns falsely inside its own <format> header, so
-    --compile-no-warning-as-error turns that off. Dozens of its CUDA kernels take 4 to 8 GB
-    each to compile, several at once, so ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS can limit its parallel
-    jobs separately, and each nvcc runs one thread. FP4 QMoE is off: 320 more kernels of over 4 GB
-    each, for 4-bit mixture-of-experts language models on data center GPUs.
+    --compile-no-warning-as-error turns that off. Its largest CUDA kernels take 3 to 8 GB each to
+    compile, so ROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS can limit how many compile at once while the rest
+    of the build keeps every job. Each nvcc runs one thread, so that one job is one compile. FP4
+    QMoE is off: 320 more kernels of over 4 GB each, for 4-bit mixture-of-experts language models on
+    data center GPUs.
 
     The wheel is republished as the onnxruntime that dependents (boxmot) require, and
     onnxruntime-gpu aliases it. ]]
 set(ONNXRUNTIME_VERSION 1.32.0)
 set(ONNXRUNTIME_WHEEL_VERSION ${ONNXRUNTIME_VERSION}+${ROBOT_FARM_WHEEL_LABEL})
 
-if(ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS)
+if(ROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS)
   set(ONNXRUNTIME_JOB_POOL
-    -DCMAKE_JOB_POOL_COMPILE:STRING=compile
-    -DCMAKE_JOB_POOLS:STRING=compile=${ROBOT_FARM_ONNXRUNTIME_COMPILE_JOBS})
+    -DCMAKE_JOB_POOLS:STRING=kernels=${ROBOT_FARM_ONNXRUNTIME_KERNEL_JOBS}
+    -Donnxruntime_CUDA_KERNEL_JOB_POOL:STRING=kernels)
 endif()
 
 robot_farm_add_project(OnnxRuntimeExternalProject
   SHARED_ONLY
+  HEAVY
   WHEEL
   URL "https://github.com/microsoft/onnxruntime/archive/refs/tags/v${ONNXRUNTIME_VERSION}.tar.gz"
   URL_HASH SHA256=8bb6dde72d89509b8c014a440bf113505d86af99e8f143da3de1a3feb8132561
