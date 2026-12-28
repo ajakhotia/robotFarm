@@ -15,6 +15,7 @@ set(ROBOT_FARM_WHEELHOUSE_TOOL ${CMAKE_CURRENT_LIST_DIR}/wheelhouse.py)
 set(ROBOT_FARM_INSTALL ${CMAKE_COMMAND} --build <BINARY_DIR> --target install)
 set(ROBOT_FARM_PACK ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} pack --outdir <BINARY_DIR>/dist)
 set(ROBOT_FARM_ADOPT ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} adopt --outdir <BINARY_DIR>/dist)
+set(ROBOT_FARM_EXTRACT ${ROBOT_FARM_PYTHON} ${ROBOT_FARM_WHEELHOUSE_TOOL} extract --prefix ${CMAKE_INSTALL_PREFIX})
 # Builds the wheel of a Python source tree with the build venv's tools.
 set(ROBOT_FARM_UV_BUILD ${ROBOT_FARM_UV} build --wheel --no-build-isolation --python ${ROBOT_FARM_PYTHON})
 # The same, into <BINARY_DIR>/upstream for ROBOT_FARM_ADOPT. The venv's bin leads PATH, where

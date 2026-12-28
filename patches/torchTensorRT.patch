@@ -1,0 +1,42 @@
+--- a/Config.cmake.in
++++ b/Config.cmake.in
+@@ -7,6 +7,9 @@
+ 
+ find_dependency(Torch)
+ find_dependency(CUDAToolkit)
++if (NOT DEFINED TensorRT_ROOT)
++    set(TensorRT_ROOT "${PACKAGE_PREFIX_DIR}/lib/TensorRT-Enterprise")
++endif()
+ find_package(TensorRT QUIET)
+ if (NOT TensorRT_FOUND)
+     list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/Modules")
+--- a/py/torch_tensorrt/_features.py
++++ b/py/torch_tensorrt/_features.py
+@@ -9,6 +9,7 @@
+ from typing import Any, Callable, Dict, List, Optional, Type, TypeVar
+ 
+ import tensorrt
++import torch
+ from torch_tensorrt._utils import (
+     check_cross_compile_trt_win_lib,
+     check_native_trt_collectives,
+@@ -33,7 +34,7 @@
+     ],
+ )
+ 
+-trtorch_dir = os.path.dirname(__file__)
++trtorch_dir = torch.utils.libtorch_prefix
+ linked_file = os.path.join(
+     "lib", "torchtrt.dll" if sys.platform.startswith("win") else "libtorchtrt.so"
+ )
+--- a/py/torch_tensorrt/__init__.py
++++ b/py/torch_tensorrt/__init__.py
+@@ -48,7 +48,7 @@
+ 
+ 
+ def _register_with_torch() -> None:
+-    trtorch_dir = os.path.dirname(__file__)
++    trtorch_dir = torch.utils.libtorch_prefix
+     linked_file = os.path.join(
+         "lib", ("torchtrt.dll" if sys.platform.startswith("win") else "libtorchtrt.so")
+     )
