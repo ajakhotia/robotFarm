@@ -136,7 +136,8 @@ sudo apt-get install -y --no-install-recommends $(cat <build_dir>/systemDependen
 
 ### 6. Build and install
 
-This runs one compile job for each 4 GB of memory, up to the number of processor cores:
+This runs one compile job for each 4 GB of memory, up to the number of processor cores.
+ONNX Runtime needs more memory per file, so robotFarm limits it to one job for each 8 GB by itself:
 
 ```bash
 memoryJobs=$(awk '/MemTotal/ {printf "%.0f", $2 / (4 * 1024 * 1024)}' /proc/meminfo) &&             \
