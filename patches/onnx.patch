@@ -53,3 +53,22 @@
          .SetDoc(GroupNormalization_ver18_doc)
          .Attr("epsilon", "The epsilon value to use to avoid division by zero.", AttributeProto::FLOAT, 1e-5f)
          .Attr(
+--- a/onnx/reference/op_run.py
++++ b/onnx/reference/op_run.py
+@@ -46,7 +46,16 @@
+ 
+ def _build_schemas() -> dict[str, onnx.defs.OpSchema]:
+     res: dict[str, onnx.defs.OpSchema] = {}
++    onnx_domains = {
++        onnx.defs.ONNX_DOMAIN,
++        onnx.defs.ONNX_ML_DOMAIN,
++        onnx.defs.AI_ONNX_PREVIEW_DOMAIN,
++        onnx.defs.AI_ONNX_PREVIEW_TRAINING_DOMAIN,
++    }
+     for schema in onnx.defs.onnx.defs.get_all_schemas_with_history():
++        # Other libraries in the process, such as ONNX Runtime, can register operators of their own.
++        if schema.domain not in onnx_domains:
++            continue
+         # Multiple version can coexist. The last one is kept.
+         if schema.name in res:
+             if schema.domain != res[schema.name].domain:

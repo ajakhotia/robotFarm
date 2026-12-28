@@ -7,7 +7,8 @@
     included. The patch leaves the definitions in libonnx_proto alone and lets the Python module link
     the shared libonnx. It also makes the two operator fixes that ONNX Runtime needs and makes in its
     own copy of ONNX: GroupNormalization 18 stays usable, and an axis is checked against its upper
-    bound. ]]
+    bound. ONNX Runtime registers its own operators in the shared libonnx, some under the names of
+    ONNX's, so the patch has ONNX's Python reference evaluator read ONNX's operators alone. ]]
 set(ONNX_VERSION 1.23.2)
 
 robot_farm_add_project(OnnxExternalProject
