@@ -7,7 +7,8 @@
     version. The FlatBuffers code in the sources is tied to the version that generated it, so the
     build generates it again. ONNX stays ONNX Runtime's own: ONNX Runtime patches it and adds its own
     operators to ONNX's process-wide list, which would fail when a program loads both the C++ library
-    and the wheel's module.
+    and the wheel's module. CMAKE_DISABLE_FIND_PACKAGE_onnx keeps it from taking robotFarm's, and
+    the patch keeps it from compiling against robotFarm's headers of it.
 
     It treats warnings as errors, and GCC 15 warns falsely inside its own <format> header, so
     --compile-no-warning-as-error turns that off. Dozens of its CUDA kernels take 4 to 8 GB
@@ -70,6 +71,7 @@ robot_farm_add_project(OnnxRuntimeExternalProject
     --compile-no-warning-as-error
     -DBUILD_SHARED_LIBS:BOOL=OFF
     ${ONNXRUNTIME_JOB_POOL}
+    -DCMAKE_DISABLE_FIND_PACKAGE_onnx:BOOL=ON
     -DFETCHCONTENT_SOURCE_DIR_MP11:PATH=${CMAKE_INSTALL_PREFIX}
     -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE:STRING=ALWAYS
     -Donnxruntime_BUILD_SHARED_LIB:BOOL=ON

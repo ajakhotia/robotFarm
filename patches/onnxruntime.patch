@@ -9,3 +9,15 @@
  )
  
  onnxruntime_fetchcontent_makeavailable(abseil_cpp)
+--- a/cmake/external/onnxruntime_external_deps.cmake
++++ b/cmake/external/onnxruntime_external_deps.cmake
+@@ -558,6 +558,9 @@
+ 
+ onnxruntime_fetchcontent_makeavailable(onnx)
+ 
++# An ONNX in the same prefix as another dependency must not hide this one's headers.
++include_directories(BEFORE ${onnx_SOURCE_DIR} ${onnx_BINARY_DIR})
++
+ if(TARGET ONNX::onnx AND NOT TARGET onnx)
+   message(STATUS "Aliasing ONNX::onnx to onnx")
+   add_library(onnx ALIAS ONNX::onnx)
